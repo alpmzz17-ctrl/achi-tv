@@ -7,7 +7,13 @@
 | Resource | Plan in the blueprint | Notes |
 |---|---|---|
 | Web service `achi-tv` (Node 22) | free | site, API, admin, Mini App, Telegram webhook, embedded worker |
-| PostgreSQL `achi-tv-db` | free | expires after 30 days on the free plan — upgrade for production |
+| PostgreSQL | external (`DATABASE_URL`) | Neon / Supabase free tier or any PostgreSQL 15+; a Render Postgres block is included, commented out, in `render.yaml` |
+
+**Database URL.** Use a direct or session-mode connection string — migrations and the worker use
+PostgreSQL session advisory locks, which transaction-mode poolers do not support:
+- **Neon**: *Connection string* with *Connection pooling* switched **off** (host without `-pooler`).
+- **Supabase**: *Connect* → *Session pooler* (port 5432).
+- **Render Postgres**: the *Internal Database URL*.
 
 Build: `npm ci --include=dev && npm run build` · Start: `npm run start:render` (runs
 `prisma migrate deploy`, seeds reference data idempotently, then `next start` on `$PORT`) ·
@@ -16,13 +22,13 @@ Health check: `/api/health` (reports database, Redis, Telegram configuration and
 ### Steps
 1. Push the repository to GitHub (private is fine).
 2. Render dashboard → **New → Blueprint** → connect GitHub and select the repository → **Apply**.
-3. Render generates `ENCRYPTION_KEY`, `PLAYBACK_SIGNING_SECRET` and `TELEGRAM_WEBHOOK_SECRET`, and wires
-   `DATABASE_URL` from the database. `APP_URL` defaults to the service URL (`RENDER_EXTERNAL_URL`);
-   set it explicitly if you add a custom domain.
+3. Render generates `ENCRYPTION_KEY`, `PLAYBACK_SIGNING_SECRET` and `TELEGRAM_WEBHOOK_SECRET`.
+   `APP_URL` defaults to the service URL (`RENDER_EXTERNAL_URL`); set it explicitly if you add a custom domain.
 4. When asked for the `sync: false` variables, enter what you have and leave the rest empty:
 
 | Variable | What to enter |
 |---|---|
+| `DATABASE_URL` | **required** — PostgreSQL connection string (see above) |
 | `TELEGRAM_BOT_TOKEN` | token from @BotFather (secret) |
 | `TELEGRAM_BOT_USERNAME` | bot username without `@` |
 | `BOOTSTRAP_ADMIN_TELEGRAM_IDS` | your numeric Telegram user id (comma-separate several) |

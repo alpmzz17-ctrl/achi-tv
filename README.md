@@ -124,7 +124,8 @@ E2E_BASE_URL=https://your-app.onrender.com npx playwright test tests/e2e/public.
 
 ### 10. Deploy
 - **Render**: push to GitHub, then *New → Blueprint* and pick the repository; `render.yaml` creates the
-  web service and PostgreSQL with generated secrets. Enter the bot variables when prompted.
+  web service with generated secrets. Enter `DATABASE_URL` (Neon, Supabase or Render Postgres — a direct /
+  session-mode URL) and the bot variables when prompted.
   Full steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#render).
 - **Docker / VPS**: `docker compose up -d --build` then `docker compose run --rm migrate`
   (PostgreSQL, Redis, web, worker, optional polling bot, Nginx).

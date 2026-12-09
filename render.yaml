@@ -8,8 +8,7 @@
 # Nothing secret is committed to the repository.
 #
 # Free plans: the web service sleeps after ~15 min without traffic (first request then takes ~1 min;
-# scheduled notifications wait until it wakes) and the free database expires after 30 days.
-# For production use, switch `plan` to starter / basic-256mb or higher in the dashboard.
+# scheduled notifications wait until it wakes). For production use, switch `plan` to starter or higher.
 
 services:
   - type: web
@@ -29,10 +28,11 @@ services:
         value: "22"
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
+      # PostgreSQL connection string, entered by you. Any PostgreSQL 15+ works: a Render Postgres
+      # instance (its Internal Database URL), Neon or Supabase. Use a DIRECT / session-mode URL, not a
+      # transaction-mode pooler: migrations and the worker rely on session advisory locks.
       - key: DATABASE_URL
-        fromDatabase:
-          name: achi-tv-db
-          property: connectionString
+        sync: false
       # 256-bit random values generated once by Render.
       - key: ENCRYPTION_KEY
         generateValue: true
@@ -65,10 +65,15 @@ services:
       - key: BOOTSTRAP_ADMIN_PASSWORD # optional, at least 12 characters
         sync: false
 
-databases:
-  - name: achi-tv-db
-    plan: free
-    region: frankfurt
-    databaseName: achi_tv
-    user: achi
-    postgresMajorVersion: "17"
+# The database is external (DATABASE_URL above) because a Render workspace allows one free
+# PostgreSQL instance. To use Render Postgres instead, add:
+#
+# databases:
+#   - name: achi-tv-db
+#     plan: basic-256mb
+#     region: frankfurt
+#     databaseName: achi_tv
+#     user: achi
+#
+# and replace the DATABASE_URL entry with:
+#   fromDatabase: { name: achi-tv-db, property: connectionString }
