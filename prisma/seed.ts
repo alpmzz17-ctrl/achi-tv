@@ -182,8 +182,20 @@ async function seedBootstrapAdmins() {
 
   const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
-  if (email && password) {
-    if (password.length < 12) throw new Error("BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters");
+  if (email || password) {
+    // A configuration mistake here must not keep the site from starting: warn and skip.
+    if (!email || !password) {
+      console.warn("! BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD must both be set — email admin skipped");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      console.warn("! BOOTSTRAP_ADMIN_EMAIL is not a valid email address — email admin skipped");
+      return;
+    }
+    if (password.length < 12) {
+      console.warn("! BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters — email admin skipped");
+      return;
+    }
     const exists = await prisma.user.findUnique({ where: { email } });
     if (!exists) {
       await prisma.user.create({ data: { email, displayName: "Administrator", passwordHash: await hashPassword(password), roleId: role.id } });
