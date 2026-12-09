@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+.dev-postgres
+uploads
+coverage
+test-results
+playwright-report
+*.log
+.claude

@@ -1,0 +1,21 @@
+node_modules
+.next
+out
+dist
+coverage
+.env
+.env.local
+.env.*.local
+!.env.example
+src/generated
+uploads
+.dev-postgres
+playwright-report
+test-results
+*.log
+next-env.d.ts
+*.tsbuildinfo
+
+# local tooling
+.claude/
+
