@@ -1,0 +1,30 @@
+export const LOCALES = ["uz", "tr", "en"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = "uz";
+export const LOCALE_COOKIE = "achi_locale";
+
+export const LOCALE_LABELS: Record<Locale, { short: string; name: string; intl: string }> = {
+  uz: { short: "UZ", name: "Oʻzbekcha", intl: "uz-Latn-UZ" },
+  tr: { short: "TR", name: "Türkçe", intl: "tr-TR" },
+  en: { short: "EN", name: "English", intl: "en-GB" },
+};
+
+export function isLocale(v: unknown): v is Locale {
+  return typeof v === "string" && (LOCALES as readonly string[]).includes(v);
+}
+
+export function normalizeLocale(v: string | null | undefined, fallback: Locale = DEFAULT_LOCALE): Locale {
+  if (!v) return fallback;
+  const base = v.toLowerCase().split(/[-_]/)[0];
+  return isLocale(base) ? base : fallback;
+}
+
+export type Localized = Partial<Record<Locale, string>>;
+
+/** Picks the best translation from a { uz, tr, en } JSON value. */
+export function pickLocalized(value: unknown, locale: Locale): string {
+  if (typeof value === "string") return value;
+  if (!value || typeof value !== "object") return "";
+  const v = value as Localized;
+  return v[locale] || v.en || v.uz || v.tr || "";
+}

@@ -1,0 +1,667 @@
+// ACHİ TV — PostgreSQL schema (Prisma 7)
+// Conventions:
+//  * cuid string ids, createdAt/updatedAt on every mutable table
+//  * soft delete (deletedAt) for events; users are suspended, never hard-deleted by the admin UI
+//  * stream URLs and provider secrets are stored AES-256-GCM encrypted (see src/server/crypto.ts)
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum EventStatus {
+  SCHEDULED
+  LIVE
+  FINISHED
+  CANCELLED
+  POSTPONED
+}
+
+enum ParticipantSide {
+  HOME
+  AWAY
+  PARTICIPANT
+}
+
+enum StreamKind {
+  HLS_PUBLIC // URL is not secret; served directly to the player
+  HLS_SIGNED // URL is signed server-side with a short-lived token (CDN token auth)
+  HLS_PROXY // manifests/segments are proxied through ACHİ TV; upstream URL never reaches the browser
+}
+
+enum StreamHealth {
+  UNKNOWN
+  ONLINE
+  DEGRADED
+  OFFLINE
+}
+
+enum TargetType {
+  EVENT
+  SPORT
+  TEAM
+  ATHLETE
+  COMPETITION
+}
+
+enum NotificationType {
+  EVENT_PUBLISHED
+  EVENT_STARTING_SOON
+  EVENT_LIVE
+  EVENT_STATUS_CHANGED
+  ANNOUNCEMENT
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  CANCELLED
+  FAILED
+}
+
+enum TakedownStatus {
+  RECEIVED
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+enum BannerPlacement {
+  HOME_TOP
+  HOME_MIDDLE
+}
+
+// ─────────────────────── Identity & access ───────────────────────
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique // USER, EDITOR, ADMIN, SUPER_ADMIN
+  label       String
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+model User {
+  id               String     @id @default(cuid())
+  email            String?    @unique
+  passwordHash     String?
+  displayName      String
+  avatarUrl        String?
+  telegramId       BigInt?    @unique
+  telegramUsername String?
+  locale           String     @default("uz")
+  timezone         String     @default("Asia/Tashkent")
+  status           UserStatus @default(ACTIVE)
+  suspendedAt      DateTime?
+  suspendReason    String?
+  roleId           String
+  role             Role       @relation(fields: [roleId], references: [id])
+  lastSeenAt       DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  sessions        Session[]
+  linkTokens      TelegramLinkToken[]
+  preference      UserPreference?
+  favorites       Favorite[]
+  subscriptions   NotificationSubscription[]
+  notifications   Notification[]
+  views           ViewHistory[]
+  adminActivities AdminActivity[]
+  playbackErrors  PlaybackError[]
+  announcements   Announcement[]
+  mediaAssets     MediaAsset[]
+
+  @@index([roleId])
+  @@index([status])
+  @@index([lastSeenAt])
+  @@index([createdAt])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  userAgent  String?
+  ip         String?
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// One-time token used to link a web account with Telegram via /start link_<token>
+model TelegramLinkToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model UserPreference {
+  userId              String   @id
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifyNewEvents     Boolean  @default(true)
+  notifyStartingSoon  Boolean  @default(true)
+  notifyLive          Boolean  @default(true)
+  notifyStatusChange  Boolean  @default(true)
+  notifyAnnouncements Boolean  @default(true)
+  telegramEnabled     Boolean  @default(true)
+  startingSoonMinutes Int      @default(15)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+// ──────────────────────────── Catalog ────────────────────────────
+
+model SportCategory {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  /// { "uz": "...", "tr": "...", "en": "..." }
+  names     Json
+  icon      String   @default("trophy")
+  accent    String?
+  imageId   String?
+  image     MediaAsset? @relation("SportImage", fields: [imageId], references: [id], onDelete: SetNull)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  competitions  Competition[]
+  teams         Team[]
+  athletes      Athlete[]
+  events        Event[]
+  favorites     Favorite[]
+  subscriptions NotificationSubscription[]
+  announcements Announcement[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Competition {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  name      String
+  shortName String?
+  country   String?
+  season    String?
+  sportId   String
+  sport     SportCategory @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  logoId    String?
+  logo      MediaAsset?   @relation("CompetitionLogo", fields: [logoId], references: [id], onDelete: SetNull)
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  events        Event[]
+  favorites     Favorite[]
+  subscriptions NotificationSubscription[]
+
+  @@index([sportId])
+  @@index([name])
+}
+
+model Team {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  name      String
+  shortName String?
+  country   String?
+  sportId   String
+  sport     SportCategory @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  logoId    String?
+  logo      MediaAsset?   @relation("TeamLogo", fields: [logoId], references: [id], onDelete: SetNull)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  participants  EventParticipant[]
+  favorites     Favorite[]
+  subscriptions NotificationSubscription[]
+
+  @@index([sportId])
+  @@index([name])
+}
+
+model Athlete {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  name      String
+  country   String?
+  sportId   String
+  sport     SportCategory @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  photoId   String?
+  photo     MediaAsset?   @relation("AthletePhoto", fields: [photoId], references: [id], onDelete: SetNull)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  participants  EventParticipant[]
+  favorites     Favorite[]
+  subscriptions NotificationSubscription[]
+
+  @@index([sportId])
+  @@index([name])
+}
+
+// ──────────────────────────── Events ─────────────────────────────
+
+model Event {
+  id            String       @id @default(cuid())
+  slug          String       @unique
+  title         String
+  description   String?
+  sportId       String
+  sport         SportCategory @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  competitionId String?
+  competition   Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+  imageId       String?
+  image         MediaAsset?  @relation("EventImage", fields: [imageId], references: [id], onDelete: SetNull)
+  startsAt      DateTime
+  endsAt        DateTime?
+  /// IANA timezone the admin scheduled the event in (display hint; startsAt is UTC)
+  timezone      String       @default("Asia/Tashkent")
+  venue         String?
+  round         String?
+  status        EventStatus  @default(SCHEDULED)
+  /// When true the worker moves SCHEDULED→LIVE at startsAt and LIVE→FINISHED at endsAt
+  autoStatus    Boolean      @default(true)
+  isPublished   Boolean      @default(false)
+  publishedAt   DateTime?
+  isFeatured    Boolean      @default(false)
+  featuredOrder Int          @default(0)
+  viewCount     Int          @default(0)
+  createdById   String?
+  updatedById   String?
+  deletedAt     DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  participants   EventParticipant[]
+  streams        EventStream[]
+  favorites      Favorite[]
+  subscriptions  NotificationSubscription[]
+  notifications  Notification[]
+  views          ViewHistory[]
+  playbackErrors PlaybackError[]
+  announcements  Announcement[]
+
+  @@index([isPublished, status, startsAt])
+  @@index([sportId, startsAt])
+  @@index([competitionId])
+  @@index([startsAt])
+  @@index([deletedAt])
+  @@index([isFeatured, featuredOrder])
+}
+
+model EventParticipant {
+  id          String          @id @default(cuid())
+  eventId     String
+  event       Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  side        ParticipantSide
+  order       Int             @default(0)
+  teamId      String?
+  team        Team?           @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  athleteId   String?
+  athlete     Athlete?        @relation(fields: [athleteId], references: [id], onDelete: SetNull)
+  /// Free-text name when no catalog entry exists
+  displayName String?
+  score       String?
+
+  @@unique([eventId, side, order])
+  @@index([teamId])
+  @@index([athleteId])
+}
+
+// ──────────────────────────── Streaming ──────────────────────────
+
+model StreamSource {
+  id                  String       @id @default(cuid())
+  name                String
+  /// Licensed provider / distributor name shown publicly
+  providerName        String
+  kind                StreamKind
+  /// AES-256-GCM encrypted upstream URL. Never returned by public APIs.
+  encryptedUrl        String
+  /// Display-only host of the upstream URL (e.g. "cdn.provider.com")
+  host                String
+  /// AES-256-GCM encrypted signing secret for HLS_SIGNED sources
+  encryptedSecret     String?
+  /// Non-secret signing options: { tokenParam, expiresParam, ttlSeconds }
+  signingOptions      Json?
+  isEnabled           Boolean      @default(true)
+  health              StreamHealth @default(UNKNOWN)
+  lastCheckedAt       DateTime?
+  lastLatencyMs       Int?
+  lastError           String?
+  consecutiveFailures Int          @default(0)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  licenses       ContentLicense[]
+  events         EventStream[]
+  healthChecks   StreamHealthCheck[]
+  playbackErrors PlaybackError[]
+  views          ViewHistory[]
+
+  @@index([isEnabled, health])
+}
+
+/// Distribution-rights record. A source can only be played while at least one license is valid.
+model ContentLicense {
+  id           String       @id @default(cuid())
+  sourceId     String
+  source       StreamSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  licensor     String
+  reference    String
+  /// ISO-3166 alpha-2 codes, or ["WORLD"]
+  territories  String[]
+  validFrom    DateTime
+  validUntil   DateTime?
+  documentUrl  String?
+  notes        String?
+  createdById  String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([sourceId, validFrom])
+}
+
+model EventStream {
+  id        String       @id @default(cuid())
+  eventId   String
+  event     Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sourceId  String
+  source    StreamSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  /// 0 = primary, 1.. = backups
+  priority  Int          @default(0)
+  label     String?
+  createdAt DateTime     @default(now())
+
+  @@unique([eventId, sourceId])
+  @@index([sourceId])
+  @@index([eventId, priority])
+}
+
+model StreamHealthCheck {
+  id         String       @id @default(cuid())
+  sourceId   String
+  source     StreamSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  status     StreamHealth
+  httpStatus Int?
+  latencyMs  Int?
+  error      String?
+  checkedAt  DateTime     @default(now())
+
+  @@index([sourceId, checkedAt])
+}
+
+model PlaybackError {
+  id        String        @id @default(cuid())
+  sourceId  String?
+  source    StreamSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  eventId   String?
+  event     Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  code      String
+  message   String?
+  userAgent String?
+  createdAt DateTime      @default(now())
+
+  @@index([sourceId, createdAt])
+  @@index([createdAt])
+}
+
+// ──────────────────────── Engagement ─────────────────────────────
+
+model Favorite {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType    TargetType
+  eventId       String?
+  event         Event?        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sportId       String?
+  sport         SportCategory? @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  teamId        String?
+  team          Team?         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  athleteId     String?
+  athlete       Athlete?      @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  competitionId String?
+  competition   Competition?  @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  createdAt     DateTime      @default(now())
+
+  @@unique([userId, eventId])
+  @@unique([userId, sportId])
+  @@unique([userId, teamId])
+  @@unique([userId, athleteId])
+  @@unique([userId, competitionId])
+  @@index([userId, targetType])
+}
+
+model NotificationSubscription {
+  id            String         @id @default(cuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType    TargetType
+  eventId       String?
+  event         Event?         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sportId       String?
+  sport         SportCategory? @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  teamId        String?
+  team          Team?          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  athleteId     String?
+  athlete       Athlete?       @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  competitionId String?
+  competition   Competition?   @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  createdAt     DateTime       @default(now())
+
+  @@unique([userId, eventId])
+  @@unique([userId, sportId])
+  @@unique([userId, teamId])
+  @@unique([userId, athleteId])
+  @@unique([userId, competitionId])
+  @@index([eventId])
+  @@index([sportId])
+  @@index([teamId])
+  @@index([athleteId])
+  @@index([competitionId])
+}
+
+/// One row per (user, notification). dedupeKey guarantees a user never receives the same notice twice.
+model Notification {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           NotificationType
+  title          String
+  body           String
+  url            String?
+  eventId        String?
+  event          Event?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  announcementId String?
+  announcement   Announcement?    @relation(fields: [announcementId], references: [id], onDelete: SetNull)
+  dedupeKey      String
+  readAt         DateTime?
+  telegramStatus DeliveryStatus   @default(SKIPPED)
+  telegramError  String?
+  attempts       Int              @default(0)
+  sentAt         DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([telegramStatus, createdAt])
+  @@index([userId, createdAt])
+  @@index([announcementId])
+}
+
+model Announcement {
+  id             String             @id @default(cuid())
+  title          String
+  body           String
+  linkUrl        String?
+  /// null = all locales
+  locale         String?
+  audienceSportId String?
+  audienceSport  SportCategory?     @relation(fields: [audienceSportId], references: [id], onDelete: SetNull)
+  eventId        String?
+  event          Event?             @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  status         AnnouncementStatus @default(DRAFT)
+  scheduledAt    DateTime?
+  sentAt         DateTime?
+  recipientCount Int                @default(0)
+  sentCount      Int                @default(0)
+  failedCount    Int                @default(0)
+  createdById    String?
+  createdBy      User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  notifications Notification[]
+
+  @@index([status, scheduledAt])
+}
+
+model ViewHistory {
+  id        String        @id @default(cuid())
+  eventId   String
+  event     Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// sha256 of user id or anonymous viewer cookie — used for de-duplication
+  viewerKey String
+  sourceId  String?
+  source    StreamSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  startedAt DateTime      @default(now())
+
+  @@index([eventId, viewerKey, startedAt])
+  @@index([userId, startedAt])
+  @@index([startedAt])
+}
+
+// ──────────────────────── Admin & content ────────────────────────
+
+model AdminActivity {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  summary    String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId])
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  url          String
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  alt          String?
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  sports       SportCategory[] @relation("SportImage")
+  competitions Competition[]   @relation("CompetitionLogo")
+  teams        Team[]          @relation("TeamLogo")
+  athletes     Athlete[]       @relation("AthletePhoto")
+  events       Event[]         @relation("EventImage")
+  banners      Banner[]        @relation("BannerImage")
+}
+
+model SystemSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model Banner {
+  id        String          @id @default(cuid())
+  title     String
+  subtitle  String?
+  ctaLabel  String?
+  ctaUrl    String?
+  imageId   String?
+  image     MediaAsset?     @relation("BannerImage", fields: [imageId], references: [id], onDelete: SetNull)
+  placement BannerPlacement @default(HOME_MIDDLE)
+  isActive  Boolean         @default(true)
+  sortOrder Int             @default(0)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([placement, isActive, sortOrder])
+}
+
+model ContentPage {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  /// { uz, tr, en }
+  title       Json
+  /// { uz, tr, en } — plain text with blank-line separated paragraphs and "## " headings
+  body        Json
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TakedownRequest {
+  id            String         @id @default(cuid())
+  name          String
+  email         String
+  organization  String?
+  rightsHolder  String
+  infringingUrl String
+  description   String
+  status        TakedownStatus @default(RECEIVED)
+  notes         String?
+  resolvedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([status, createdAt])
+}

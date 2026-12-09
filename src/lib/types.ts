@@ -1,0 +1,120 @@
+/** DTOs shared between server and client. Never put secrets in these shapes. */
+
+export type EventStatus = "SCHEDULED" | "LIVE" | "FINISHED" | "CANCELLED" | "POSTPONED";
+export type StreamHealth = "UNKNOWN" | "ONLINE" | "DEGRADED" | "OFFLINE";
+export type TargetType = "EVENT" | "SPORT" | "TEAM" | "ATHLETE" | "COMPETITION";
+
+export type SportRef = { id: string; slug: string; name: string; icon: string; accent: string | null };
+
+export type SportDTO = SportRef & {
+  imageUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  liveCount?: number;
+  upcomingCount?: number;
+};
+
+export type CompetitionRef = { id: string; slug: string; name: string; shortName: string | null };
+
+export type ParticipantDTO = {
+  side: "HOME" | "AWAY" | "PARTICIPANT";
+  name: string;
+  shortName: string | null;
+  logoUrl: string | null;
+  score: string | null;
+  teamId: string | null;
+  athleteId: string | null;
+  country: string | null;
+};
+
+export type EventCardDTO = {
+  id: string;
+  slug: string;
+  title: string;
+  status: EventStatus;
+  startsAt: string;
+  endsAt: string | null;
+  timezone: string;
+  sport: SportRef;
+  competition: CompetitionRef | null;
+  imageUrl: string | null;
+  participants: ParticipantDTO[];
+  isFeatured: boolean;
+  viewCount: number;
+  hasStream: boolean;
+};
+
+export type SourceSummaryDTO = {
+  id: string;
+  label: string;
+  providerName: string;
+  priority: number;
+  health: StreamHealth;
+};
+
+export type EventDetailDTO = EventCardDTO & {
+  description: string | null;
+  venue: string | null;
+  round: string | null;
+  sources: SourceSummaryDTO[];
+};
+
+export type PlaybackDTO = {
+  sourceId: string;
+  label: string;
+  providerName: string;
+  url: string;
+  expiresAt: string | null;
+};
+
+export type FavoriteDTO = {
+  id: string;
+  targetType: TargetType;
+  targetId: string;
+  label: string;
+  slug: string | null;
+  event?: EventCardDTO;
+};
+
+export type NotificationDTO = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  url: string | null;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type PreferencesDTO = {
+  notifyNewEvents: boolean;
+  notifyStartingSoon: boolean;
+  notifyLive: boolean;
+  notifyStatusChange: boolean;
+  notifyAnnouncements: boolean;
+  telegramEnabled: boolean;
+  startingSoonMinutes: number;
+};
+
+export type MeDTO = {
+  id: string;
+  email: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  telegramId: string | null;
+  telegramUsername: string | null;
+  locale: string;
+  timezone: string;
+  role: string;
+  permissions: string[];
+};
+
+export type SearchResultsDTO = {
+  events: EventCardDTO[];
+  teams: { id: string; slug: string; name: string; sport: string; logoUrl: string | null }[];
+  athletes: { id: string; slug: string; name: string; sport: string; photoUrl: string | null }[];
+  competitions: { id: string; slug: string; name: string; sport: string }[];
+  sports: SportRef[];
+};
+
+export type ApiEnvelope<T> = { ok: true; data: T; meta?: Record<string, unknown> } | { ok: false; error: { code: string; message: string; details?: unknown } };
