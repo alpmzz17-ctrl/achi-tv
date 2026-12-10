@@ -1,30 +1,21 @@
 import Image from "next/image";
 import { cn } from "@/lib/cn";
 import { sportArtwork } from "@/lib/sport-assets";
+import { EntityImage } from "@/components/entity-image";
 import type { EventCardDTO, ParticipantDTO } from "@/lib/types";
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-}
-
 function Crest({ p, size }: { p: ParticipantDTO; size: "xs" | "sm" | "lg" }) {
-  const dim = size === "lg" ? "size-16 md:size-20 text-xl md:text-2xl" : size === "sm" ? "size-12 text-sm" : "size-7 text-[9px]";
-  if (p.logoUrl)
-    return (
-      <span className={cn("relative overflow-hidden rounded-full border border-white/20 bg-ink-950/60 shadow-lg backdrop-blur", dim)}>
-        <Image src={p.logoUrl} alt={p.name} fill sizes="80px" className="object-contain p-1.5" />
-      </span>
-    );
+  const dim = size === "lg" ? "size-16 md:size-20" : size === "sm" ? "size-12" : "size-7";
+  const text = size === "lg" ? "text-xl md:text-2xl" : size === "sm" ? "text-sm" : "text-[9px]";
   return (
-    <span className={cn("flex items-center justify-center rounded-full border border-white/20 bg-ink-950/55 font-display font-black text-white shadow-lg backdrop-blur-md", dim)}>
-      {p.shortName?.slice(0, 3) ?? initials(p.name)}
-    </span>
+    <EntityImage
+      src={p.logoUrl}
+      name={p.name}
+      shortName={p.shortName}
+      variant={p.athleteId ? "photo" : "crest"}
+      className={cn("border-white/20 bg-ink-950/60 shadow-lg backdrop-blur", dim)}
+      textClassName={text}
+    />
   );
 }
 

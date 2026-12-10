@@ -6,6 +6,7 @@ import { addDays, dayKey, startOfDayInTz } from "@/lib/format";
 import type { EventCardDTO, EventDetailDTO, EventStatus, ParticipantDTO, SourceSummaryDTO } from "@/lib/types";
 import { getSetting } from "./settings";
 import { dataProvider } from "../providers/data/registry";
+import { resolveEntityImage } from "../assets/registry";
 import { IN_PLAY_STATUSES, ONGOING_STATUSES, OPEN_STATUSES } from "@/lib/status";
 
 /** Public visibility: published and not archived. */
@@ -17,7 +18,7 @@ export function validLicenseWhere(now = new Date()): Prisma.ContentLicenseWhereI
 
 export const eventCardInclude = {
   sport: true,
-  competition: true,
+  competition: { include: { logo: true } },
   image: true,
   participants: { include: { team: { include: { logo: true } }, athlete: { include: { photo: true } } }, orderBy: [{ side: "asc" }, { order: "asc" }] },
   streams: {
@@ -40,7 +41,8 @@ export function toParticipantDTO(p: EventWithCard["participants"][number]): Part
     side: p.side,
     name: p.team?.name ?? p.athlete?.name ?? p.displayName ?? "—",
     shortName: p.team?.shortName ?? null,
-    logoUrl: p.team?.logo?.url ?? p.team?.externalLogoUrl ?? p.athlete?.photo?.url ?? p.athlete?.externalLogoUrl ?? null,
+    // central registry rule (upload → provider's official mark → placeholder); same everywhere
+    logoUrl: p.team ? resolveEntityImage({ ...p.team, upload: p.team.logo }).url : p.athlete ? resolveEntityImage({ ...p.athlete, upload: p.athlete.photo }).url : null,
     score: p.score,
     teamId: p.teamId,
     athleteId: p.athleteId,
@@ -60,7 +62,9 @@ export function toEventCard(e: EventWithCard, locale: Locale): EventCardDTO {
     endsAt: e.endsAt?.toISOString() ?? null,
     timezone: e.timezone,
     sport: { id: e.sport.id, slug: e.sport.slug, name: pickLocalized(e.sport.names, locale), icon: e.sport.icon, accent: e.sport.accent },
-    competition: e.competition ? { id: e.competition.id, slug: e.competition.slug, name: e.competition.name, shortName: e.competition.shortName } : null,
+    competition: e.competition
+      ? { id: e.competition.id, slug: e.competition.slug, name: e.competition.name, shortName: e.competition.shortName, logoUrl: resolveEntityImage({ ...e.competition, upload: e.competition.logo }).url }
+      : null,
     imageUrl: e.image?.url ?? null,
     participants: e.participants.map(toParticipantDTO),
     isFeatured: e.isFeatured,

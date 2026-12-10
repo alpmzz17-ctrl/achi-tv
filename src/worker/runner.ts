@@ -1,6 +1,7 @@
 import pg from "pg";
 import { env } from "@/server/env";
 import { logger } from "@/server/logger";
+import { syncAssetRegistry } from "@/server/assets/sync";
 import { runAutoStatus, runCleanup, runDataSync, runHealthChecks, runScheduledAnnouncements, runStartingSoon, runTelegramDelivery } from "./jobs";
 
 const LOCK_KEY = 772_031_337; // shared by every worker instance (standalone or embedded in the web app)
@@ -29,6 +30,7 @@ export async function startWorkerLoop(): Promise<() => Promise<void>> {
   let lockClient: pg.Client | null = null;
   let lastHealth = 0;
   let lastCleanup = 0;
+  let lastAssetAudit = Date.now() - 23 * 60 * 60 * 1000; // first audit one hour after start
   let timer: NodeJS.Timeout | null = null;
 
   const connect = async () => {
@@ -60,6 +62,11 @@ export async function startWorkerLoop(): Promise<() => Promise<void>> {
         if (Date.now() - lastCleanup > 60 * 60 * 1000) {
           lastCleanup = Date.now();
           await timed("cleanup", () => runCleanup(now));
+        }
+        // daily: rebuild the logo/photo registry and re-check that every image still loads
+        if (Date.now() - lastAssetAudit > 24 * 60 * 60 * 1000) {
+          lastAssetAudit = Date.now();
+          await timed("assetAudit", () => syncAssetRegistry());
         }
       } else {
         logger.debug("another worker holds the lock; standing by");

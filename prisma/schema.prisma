@@ -692,6 +692,12 @@ model MediaAsset {
   uploadedById String?
   uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   createdAt    DateTime @default(now())
+  /// Provenance for imported images (e.g. Wikimedia Commons): page of the original, author, licence
+  sourceName   String?
+  sourceUrl    String?
+  author       String?
+  license      String?
+  licenseUrl   String?
 
   sports       SportCategory[] @relation("SportImage")
   competitions Competition[]   @relation("CompetitionLogo")
@@ -699,6 +705,57 @@ model MediaAsset {
   athletes     Athlete[]       @relation("AthletePhoto")
   events       Event[]         @relation("EventImage")
   banners      Banner[]        @relation("BannerImage")
+}
+
+enum AssetKind {
+  SPORT_IMAGE
+  COMPETITION_LOGO
+  TEAM_CREST
+  ATHLETE_PHOTO
+}
+
+/// Rights basis of the image shown for an entity.
+enum AssetRights {
+  OWNED // created by or for ACHİ TV
+  LICENSED // written permission / licence from the rights holder (see permissionRef)
+  OPEN_LICENSE // Creative Commons / public domain / free stock licence (attribution recorded)
+  TRADEMARK_UNCLEARED // official logo delivered by a data provider; identification use, no permission on file
+  UNKNOWN // uploaded or imported without recorded rights
+  BLOCKED // must not be shown (takedown or wrong image); the UI falls back to a placeholder
+}
+
+/// Central asset registry: one row per entity image, refreshed by the asset audit.
+model AssetRecord {
+  id            String      @id @default(cuid())
+  kind          AssetKind
+  entityId      String
+  entityName    String
+  sportSlug     String
+  /// upload | provider | static | none
+  origin        String
+  provider      String?
+  providerId    String?
+  url           String?
+  /// Storage key for files kept by ACHİ TV (uploads/volume or S3), null when served by a provider CDN
+  localPath     String?
+  sourceName    String?
+  sourceUrl     String?
+  author        String?
+  license       String?
+  licenseUrl    String?
+  rights        AssetRights @default(UNKNOWN)
+  /// Set by an administrator; kept across audits (LICENSED / BLOCKED decisions)
+  rightsOverride AssetRights?
+  permissionRef String?
+  notes         String?
+  httpStatus    Int?
+  ok            Boolean     @default(false)
+  checkedAt     DateTime?
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([kind, entityId])
+  @@index([ok])
+  @@index([rights])
 }
 
 model SystemSetting {

@@ -31,7 +31,9 @@ export function uploadRoot() {
  * Validates an uploaded image by decoding it (not by trusting the extension or MIME header),
  * strips metadata and re-encodes it to WebP. Returns the stored MediaAsset.
  */
-export async function storeImage(input: Buffer, opts: { uploadedById?: string | null; alt?: string | null; maxWidth?: number } = {}) {
+export type ImageProvenance = { sourceName?: string | null; sourceUrl?: string | null; author?: string | null; license?: string | null; licenseUrl?: string | null };
+
+export async function storeImage(input: Buffer, opts: { uploadedById?: string | null; alt?: string | null; maxWidth?: number; provenance?: ImageProvenance } = {}) {
   if (input.length === 0) throw Errors.badRequest("Empty file");
   if (input.length > MAX_UPLOAD_BYTES) throw Errors.badRequest("File is larger than 8 MB");
 
@@ -65,7 +67,7 @@ export async function storeImage(input: Buffer, opts: { uploadedById?: string | 
   }
 
   return prisma.mediaAsset.create({
-    data: { key, url, mimeType: "image/webp", size: data.length, width: info.width, height: info.height, alt: opts.alt ?? null, uploadedById: opts.uploadedById ?? null },
+    data: { key, url, mimeType: "image/webp", size: data.length, width: info.width, height: info.height, alt: opts.alt ?? null, uploadedById: opts.uploadedById ?? null, ...(opts.provenance ?? {}) },
   });
 }
 

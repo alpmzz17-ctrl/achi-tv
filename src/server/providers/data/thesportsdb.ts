@@ -129,6 +129,7 @@ export const theSportsDbProvider: SportsDataProvider = {
     { ref: "4546", name: "EuroLeague Basketball", sport: "basketball" },
     { ref: "4370", name: "Formula 1", sport: "formula-1" },
     { ref: "4445", name: "Boxing", sport: "boxing" },
+    { ref: "5614", name: "CEV Challenge Cup", sport: "volleyball" },
   ] satisfies CompetitionPreset[],
   isConfigured: () => true,
   configurationNote: () => (isPremiumKey() ? msg("Premium key configured (THESPORTSDB_API_KEY).") : msg("Using the public free key 123 — set THESPORTSDB_API_KEY to a premium key for full schedules and livescores.")),

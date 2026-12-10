@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ArrowLeft, Bell, CalendarDays, DatabaseZap, FileText, Gauge, LayoutGrid, Menu, Radio, Scale, Settings2, Shapes, Users, X } from "lucide-react";
+import { Activity, ArrowLeft, Bell, CalendarDays, DatabaseZap, FileText, Gauge, Images, LayoutGrid, Menu, Radio, Scale, Settings2, Shapes, Users, X } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 import { AdminLanguageSelect, useAdminT } from "./admin-i18n";
 import { cn } from "@/lib/cn";
@@ -24,6 +24,7 @@ export function AdminShell({ permissions, userName, roleName, children }: { perm
     { href: "/admin/providers", label: at("Data feeds"), icon: DatabaseZap, perm: "providers:read" },
     { href: "/admin/categories", label: t.admin.categories, icon: LayoutGrid, perm: "catalog:write" },
     { href: "/admin/catalog", label: t.admin.catalog, icon: Shapes, perm: "catalog:write" },
+    { href: "/admin/assets", label: at("Logos and images"), icon: Images, perm: "events:read" },
     { href: "/admin/users", label: t.admin.users, icon: Users, perm: "users:read" },
     { href: "/admin/notifications", label: t.admin.notifications, icon: Bell, perm: "notifications:send" },
     { href: "/admin/content", label: t.admin.content, icon: FileText, perm: "content:write" },

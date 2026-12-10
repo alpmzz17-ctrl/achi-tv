@@ -241,6 +241,18 @@ const en = {
     apiDocs: "API",
     rights: "All rights reserved.",
     licensed: "ACHİ TV streams only content it is licensed to distribute.",
+    credits: "Image credits",
+  },
+  credits: {
+    title: "Image credits",
+    intro: "Photographs and logos on ACHİ TV come from the sources below. Freely licensed works are credited with their author and licence.",
+    sportPhotos: "Sport category photographs",
+    entityImages: "Athletes, clubs and competitions",
+    trademarks: "Club crests and competition logos are trademarks of their owners and are shown only to identify the team or competition in a fixture. They come from the sports data provider named next to each event and are not endorsed by the owners. Rights holders can ask for removal through the content removal request form.",
+    author: "Author",
+    license: "Licence",
+    source: "Source",
+    empty: "No freely licensed photographs of athletes, clubs or competitions are in use yet.",
   },
   takedown: {
     title: "Content removal request",

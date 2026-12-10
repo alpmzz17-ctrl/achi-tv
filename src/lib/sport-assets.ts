@@ -52,5 +52,18 @@ export const sportArtwork = (icon: string | null | undefined) => {
 export const sportIconUrl = (icon: string | null | undefined) =>
   `/assets/icons/sports/${icon && icon in SPORT_ICON_GLYPHS ? icon : "trophy"}.svg`;
 
-export const HERO_ART = { wide: "/assets/banners/hero-wide.webp", mobile: "/assets/banners/hero-mobile.webp" };
+/** Credits for the bundled sport photographs (Unsplash License, see ASSETS.md). */
+export const SPORT_PHOTO_CREDITS: Record<string, { page: string; author: string }> = {
+  football: { page: "https://unsplash.com/photos/high-angel-photography-of-football-stadium-70YxSTWa2Zw", author: "Mario Klassen" },
+  mma: { page: "https://unsplash.com/photos/two-fighters-grappling-inside-a-cage-CtmroEwoSKY", author: "@gfrshoots" },
+  tennis: { page: "https://unsplash.com/photos/a-crowded-tennis-stadium-with-a-clay-court-at-night-R7-hmmcehXA", author: "@ashwintanjore" },
+  basketball: { page: "https://unsplash.com/photos/basketball-game-in-a-packed-arena-with-cheering-crowd-K1mHKvRceng", author: "@stevedimatteo" },
+  boxing: { page: "https://unsplash.com/photos/boxers-sparring-in-inglewood-arena-lUK16p_JtCM", author: "@jmuniz" },
+  motorsport: { page: "https://unsplash.com/photos/race-car-on-track-with-curbs-M5s9Ffs1KqU", author: "@clementdelacre" },
+  volleyball: { page: "https://unsplash.com/photos/a-group-of-men-playing-a-game-of-volleyball-Iuhme32mv9I", author: "@horseratbros" },
+  other: { page: "https://unsplash.com/photos/a-dark-stadium-filled-with-a-crowd-and-bright-lights-LltQTIsNbT8", author: "@leshatuman" },
+};
+export const UNSPLASH_LICENSE_URL = "https://unsplash.com/license";
+
+export const HERO_ART ={ wide: "/assets/banners/hero-wide.webp", mobile: "/assets/banners/hero-mobile.webp" };
 export const AMBIENT_ART = "/assets/banners/ambient.webp";

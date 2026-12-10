@@ -13,6 +13,7 @@
     "start": "next start",
     "db:release": "prisma migrate deploy && tsx prisma/seed.ts",
     "assets:build": "tsx scripts/assets/build-assets.ts",
+    "assets:audit": "tsx scripts/assets/audit.ts",
     "bot": "tsx src/bot/index.ts",
     "worker": "tsx src/worker/index.ts",
     "typecheck": "tsc --noEmit",

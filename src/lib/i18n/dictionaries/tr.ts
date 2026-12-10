@@ -243,6 +243,18 @@ const tr: Dictionary = {
     apiDocs: "API",
     rights: "Tüm hakları saklıdır.",
     licensed: "ACHİ TV yalnızca dağıtım lisansına sahip olduğu içeriği yayınlar.",
+    credits: "Görsel kaynakları",
+  },
+  credits: {
+    title: "Görsel kaynakları",
+    intro: "ACHİ TV'deki fotoğraf ve logolar aşağıdaki kaynaklardan gelir. Serbest lisanslı eserler yazarı ve lisansıyla belirtilir.",
+    sportPhotos: "Spor kategorisi fotoğrafları",
+    entityImages: "Sporcular, kulüpler ve turnuvalar",
+    trademarks: "Kulüp armaları ve turnuva logoları sahiplerinin ticari markalarıdır ve yalnızca bir maçtaki takımı veya turnuvayı tanıtmak için gösterilir. Her etkinliğin yanında belirtilen spor veri sağlayıcısından gelir ve sahipleri tarafından onaylanmamıştır. Hak sahipleri içerik kaldırma talebi formuyla kaldırılmasını isteyebilir.",
+    author: "Yazar",
+    license: "Lisans",
+    source: "Kaynak",
+    empty: "Henüz sporcu, kulüp veya turnuvalara ait serbest lisanslı fotoğraf kullanılmıyor.",
   },
   takedown: {
     title: "İçerik kaldırma talebi",

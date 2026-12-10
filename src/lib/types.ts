@@ -15,7 +15,7 @@ export type SportDTO = SportRef & {
   upcomingCount?: number;
 };
 
-export type CompetitionRef = { id: string; slug: string; name: string; shortName: string | null };
+export type CompetitionRef = { id: string; slug: string; name: string; shortName: string | null; logoUrl?: string | null };
 
 export type ParticipantDTO = {
   side: "HOME" | "AWAY" | "PARTICIPANT";
@@ -131,7 +131,7 @@ export type SearchResultsDTO = {
   events: EventCardDTO[];
   teams: { id: string; slug: string; name: string; sport: string; logoUrl: string | null }[];
   athletes: { id: string; slug: string; name: string; sport: string; photoUrl: string | null }[];
-  competitions: { id: string; slug: string; name: string; sport: string }[];
+  competitions: { id: string; slug: string; name: string; sport: string; logoUrl: string | null }[];
   sports: SportRef[];
 };
 

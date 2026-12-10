@@ -18,6 +18,14 @@ Rebuild them with `npm run assets:build -- <folder-with-original-photos>` (see `
 Uploaded images (event covers, team logos, category images, banners) always take precedence over
 these defaults; the defaults are used only when an admin has not uploaded artwork.
 
+## Club crests, competition logos and athlete photos
+
+These are not bundled. Each one is resolved per entity: an image stored by ACHİ TV, then the
+provider's official mark, then the neutral initials placeholder. Every image is tracked in the
+`AssetRecord` registry with its source, provider id, licence and load status. Manage it in Admin →
+Logos and images, and run `npm run assets:audit` from the command line. Findings and licensing
+status are in [`docs/ASSETS_AUDIT.md`](docs/ASSETS_AUDIT.md). Open-licence images are credited on `/credits`.
+
 ## Photographs — Unsplash License
 
 Free to use commercially and non-commercially, no permission needed; attribution is appreciated and

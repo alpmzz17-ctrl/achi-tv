@@ -11,20 +11,15 @@ import { EventArtwork } from "@/components/event/artwork";
 import { HERO_ART } from "@/lib/sport-assets";
 import { Countdown, EventTime } from "@/components/event/time";
 import { FavoriteButton, ReminderButton } from "@/components/event/actions";
-import type { EventCardDTO } from "@/lib/types";
+import type { EventCardDTO, ParticipantDTO } from "@/lib/types";
+import { EntityImage } from "@/components/entity-image";
 import { isInPlay, showsScore } from "@/lib/status";
 
-function Side({ name, logo, score, align }: { name: string; logo: string | null; score: string | null; align: "left" | "right" }) {
+function Side({ p, score, align }: { p: ParticipantDTO; score: string | null; align: "left" | "right" }) {
+  const name = p.name;
   return (
     <div className={`flex min-w-0 flex-1 items-center gap-3 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
-      <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line-strong bg-ink-800 md:size-16">
-        {logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={logo} alt="" className="size-full object-contain p-2" />
-        ) : (
-          <span className="font-display text-lg font-black text-white/90">{name.slice(0, 2).toUpperCase()}</span>
-        )}
-      </div>
+      <EntityImage src={p.logoUrl} name={p.name} shortName={p.shortName} variant={p.athleteId ? "photo" : "crest"} className="size-14 border-line-strong md:size-16" textClassName="text-lg" />
       <div className="min-w-0">
         <p className="truncate font-display text-lg font-bold text-white md:text-xl">{name}</p>
         {score != null ? <p className="font-display text-3xl font-black tabular-nums text-white">{score}</p> : null}
@@ -117,9 +112,9 @@ export function HomeHero({ event }: { event: EventCardDTO | null }) {
           >
             <p className="eyebrow">{t.event.competitors}</p>
             <div className="mt-5 flex items-center gap-4">
-              <Side name={home.name} logo={home.logoUrl} score={showScore ? home.score : null} align="left" />
+              <Side p={home} score={showScore ? home.score : null} align="left" />
               <span className="font-display text-sm font-bold uppercase text-subtle">{t.common.vs}</span>
-              <Side name={away.name} logo={away.logoUrl} score={showScore ? away.score : null} align="right" />
+              <Side p={away} score={showScore ? away.score : null} align="right" />
             </div>
           </motion.div>
         ) : null}

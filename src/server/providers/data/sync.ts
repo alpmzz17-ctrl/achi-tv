@@ -7,6 +7,7 @@ import { notifyEvent } from "@/server/services/notifications";
 import { slugify } from "@/lib/format";
 import { isOngoing, ONGOING_STATUSES } from "@/lib/status";
 import type { DataFeed, EventStatus, Prisma } from "@/generated/prisma/client";
+import { isBlockedImage } from "@/server/assets/sync";
 import { dataProvider } from "./registry";
 import { EXPECTED_MINUTES } from "./status";
 import { ProviderError, type FixtureSide, type NormalizedFixture, type SportSlug } from "./types";
@@ -28,7 +29,9 @@ async function upsertCompetition(ctx: Ctx, c: NormalizedFixture["competition"]) 
   const where = { externalProvider_externalId: { externalProvider: ctx.provider, externalId: c.externalId } };
   const existing = await prisma.competition.findUnique({ where, select: { id: true } });
   if (existing) {
-    await prisma.competition.update({ where: { id: existing.id }, data: { externalLogoUrl: c.logoUrl ?? undefined, season: c.season ?? undefined } });
+    // an image an administrator blocked in the asset registry is never re-imported
+    const logo = c.logoUrl && !(await isBlockedImage("COMPETITION_LOGO", existing.id, c.logoUrl)) ? c.logoUrl : undefined;
+    await prisma.competition.update({ where: { id: existing.id }, data: { externalLogoUrl: logo, season: c.season ?? undefined } });
     return existing.id;
   }
   const slug = await uniqueSlug(c.name, async (s) => Boolean(await prisma.competition.findUnique({ where: { slug: s }, select: { id: true } })), `${ctx.provider}-${c.externalId}`);
@@ -42,7 +45,7 @@ async function upsertTeam(ctx: Ctx, t: FixtureSide) {
   const where = { externalProvider_externalId: { externalProvider: ctx.provider, externalId: t.externalId } };
   const existing = await prisma.team.findUnique({ where, select: { id: true, externalLogoUrl: true } });
   if (existing) {
-    if (t.logoUrl && t.logoUrl !== existing.externalLogoUrl) await prisma.team.update({ where: { id: existing.id }, data: { externalLogoUrl: t.logoUrl } });
+    if (t.logoUrl && t.logoUrl !== existing.externalLogoUrl && !(await isBlockedImage("TEAM_CREST", existing.id, t.logoUrl))) await prisma.team.update({ where: { id: existing.id }, data: { externalLogoUrl: t.logoUrl } });
     return existing.id;
   }
   const slug = await uniqueSlug(t.name, async (s) => Boolean(await prisma.team.findUnique({ where: { slug: s }, select: { id: true } })), `${ctx.provider}-${t.externalId}`);
@@ -55,8 +58,11 @@ async function upsertTeam(ctx: Ctx, t: FixtureSide) {
 
 async function upsertAthlete(ctx: Ctx, a: FixtureSide) {
   const where = { externalProvider_externalId: { externalProvider: ctx.provider, externalId: a.externalId } };
-  const existing = await prisma.athlete.findUnique({ where, select: { id: true } });
-  if (existing) return existing.id;
+  const existing = await prisma.athlete.findUnique({ where, select: { id: true, externalLogoUrl: true } });
+  if (existing) {
+    if (a.logoUrl && a.logoUrl !== existing.externalLogoUrl && !(await isBlockedImage("ATHLETE_PHOTO", existing.id, a.logoUrl))) await prisma.athlete.update({ where: { id: existing.id }, data: { externalLogoUrl: a.logoUrl } });
+    return existing.id;
+  }
   const slug = await uniqueSlug(a.name, async (s) => Boolean(await prisma.athlete.findUnique({ where: { slug: s }, select: { id: true } })), `${ctx.provider}-${a.externalId}`);
   return (
     await prisma.athlete.create({

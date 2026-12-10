@@ -243,6 +243,18 @@ const uz: Dictionary = {
     apiDocs: "API",
     rights: "Barcha huquqlar himoyalangan.",
     licensed: "ACHİ TV faqat tarqatish huquqiga ega boʻlgan kontentni efirga uzatadi.",
+    credits: "Rasm mualliflari",
+  },
+  credits: {
+    title: "Rasm mualliflari",
+    intro: "ACHİ TV dagi suratlar va logotiplar quyidagi manbalardan olingan. Erkin litsenziyali asarlar muallifi va litsenziyasi bilan koʻrsatilgan.",
+    sportPhotos: "Sport turlari suratlari",
+    entityImages: "Sportchilar, klublar va turnirlar",
+    trademarks: "Klub gerblari va turnir logotiplari ularning egalariga tegishli savdo belgilaridir va faqat uchrashuvdagi jamoa yoki turnirni aniqlash uchun koʻrsatiladi. Ular har bir tadbir yonida koʻrsatilgan sport maʼlumotlari provayderidan olinadi va egalari tomonidan tasdiqlanmagan. Huquq egalari kontentni olib tashlash soʻrovi orqali murojaat qilishlari mumkin.",
+    author: "Muallif",
+    license: "Litsenziya",
+    source: "Manba",
+    empty: "Hozircha sportchi, klub yoki turnirlarning erkin litsenziyali suratlari ishlatilmayapti.",
   },
   takedown: {
     title: "Kontentni olib tashlash soʻrovi",

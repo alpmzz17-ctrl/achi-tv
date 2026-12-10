@@ -65,6 +65,7 @@ export function SiteFooter({ t, sports, footerLinks, socialLinks, contactEmail, 
             <li><Link href="/pages/privacy" className="text-fg/75 hover:text-white">{t.footer.privacy}</Link></li>
             <li><Link href="/pages/copyright" className="text-fg/75 hover:text-white">{t.footer.copyright}</Link></li>
             <li><Link href="/takedown" className="text-fg/75 hover:text-white">{t.footer.takedown}</Link></li>
+            <li><Link href="/credits" className="text-fg/75 hover:text-white">{t.footer.credits}</Link></li>
             <li><Link href="/api-docs" className="text-fg/75 hover:text-white">{t.footer.apiDocs}</Link></li>
           </ul>
           {contactEmail ? (

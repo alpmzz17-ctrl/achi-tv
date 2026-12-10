@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronRight, Eye, MapPin, Medal, ShieldCheck, Timer } from "lucide-react";
 import { EventStage } from "@/components/event/event-stage";
 import { EventAvailability } from "@/components/event/availability";
+import { EntityImage } from "@/components/entity-image";
 import { EventGrid } from "@/components/event/event-card";
 import { EventTime } from "@/components/event/time";
 import { FavoriteButton, ShareButton } from "@/components/event/actions";
@@ -48,14 +49,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 function ParticipantBlock({ p, align }: { p: ParticipantDTO; align: "start" | "end" }) {
   return (
     <div className={`flex min-w-0 flex-1 flex-col items-center gap-3 sm:flex-row ${align === "end" ? "sm:flex-row-reverse sm:text-right" : ""}`}>
-      <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line-strong bg-ink-800 md:size-16">
-        {p.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.logoUrl} alt="" className="size-full object-contain p-2" />
-        ) : (
-          <span className="font-display text-lg font-black text-white/90">{(p.shortName ?? p.name).slice(0, 3).toUpperCase()}</span>
-        )}
-      </div>
+      <EntityImage src={p.logoUrl} name={p.name} shortName={p.shortName} variant={p.athleteId ? "photo" : "crest"} className="size-14 border-line-strong md:size-16" textClassName="text-lg" />
       <div className="min-w-0 text-center sm:text-inherit">
         <p className="truncate font-display text-base font-bold text-white md:text-lg">{p.name}</p>
         {p.country ? <p className="text-xs text-muted">{p.country}</p> : null}
@@ -97,7 +91,8 @@ export default async function EventPage(props: Props) {
         {event.competition ? (
           <>
             <ChevronRight className="size-3.5" />
-            <Link href={`/schedule?competition=${event.competition.slug}&range=week`} className="hover:text-fg">
+            <Link href={`/schedule?competition=${event.competition.slug}&range=week`} className="inline-flex items-center gap-1.5 hover:text-fg">
+              {event.competition.logoUrl ? <EntityImage src={event.competition.logoUrl} name={event.competition.name} className="size-5 border-0 bg-white/90" textClassName="text-[7px] text-ink-900" /> : null}
               {event.competition.name}
             </Link>
           </>

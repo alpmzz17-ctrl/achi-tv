@@ -6,6 +6,7 @@ import { EventGrid } from "@/components/event/event-card";
 import { FollowButton } from "@/components/event/follow-button";
 import { EmptyState, SectionHeader } from "@/components/ui/feedback";
 import { SportIcon } from "@/components/sport-icon";
+import { EntityImage } from "@/components/entity-image";
 import { getI18n } from "@/server/i18n";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { globalSearch } from "@/server/services/search";
@@ -18,13 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.search.title, robots: { index: false } };
 }
 
-function Avatar({ url, name }: { url: string | null; name: string }) {
-  return url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" className="size-10 rounded-full bg-ink-800 object-contain p-1" />
-  ) : (
-    <span className="flex size-10 items-center justify-center rounded-full bg-ink-800 font-display text-sm font-bold text-white/80">{name.slice(0, 2).toUpperCase()}</span>
-  );
+function Avatar({ url, name, photo }: { url: string | null; name: string; photo?: boolean }) {
+  return <EntityImage src={url} name={name} variant={photo ? "photo" : "crest"} className="size-10" textClassName="text-sm" />;
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
@@ -69,8 +65,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
           {[
             { key: "teams", title: t.search.teams, type: "TEAM" as const, items: results.teams.map((x) => ({ id: x.id, name: x.name, sub: x.sport, img: x.logoUrl })) },
-            { key: "athletes", title: t.search.athletes, type: "ATHLETE" as const, items: results.athletes.map((x) => ({ id: x.id, name: x.name, sub: x.sport, img: x.photoUrl })) },
-            { key: "competitions", title: t.search.competitions, type: "COMPETITION" as const, items: results.competitions.map((x) => ({ id: x.id, name: x.name, sub: x.sport, img: null })) },
+            { key: "athletes", title: t.search.athletes, type: "ATHLETE" as const, items: results.athletes.map((x) => ({ id: x.id, name: x.name, sub: x.sport, img: x.photoUrl, photo: true })) },
+            { key: "competitions", title: t.search.competitions, type: "COMPETITION" as const, items: results.competitions.map((x) => ({ id: x.id, name: x.name, sub: x.sport, img: x.logoUrl })) },
           ].map((group) =>
             group.items.length ? (
               <section key={group.key}>
@@ -78,7 +74,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {group.items.map((it) => (
                     <li key={it.id} className="flex items-center gap-3 rounded-[var(--radius-md)] border border-line bg-ink-850 p-3">
-                      <Avatar url={it.img} name={it.name} />
+                      <Avatar url={it.img} name={it.name} photo={"photo" in it} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold text-white">{it.name}</p>
                         <p className="truncate text-xs text-muted">{it.sub}</p>
