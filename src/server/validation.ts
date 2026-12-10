@@ -1,12 +1,15 @@
 import { z } from "zod";
+import { EVENT_STATUSES } from "@/lib/status";
+import { LOCALES } from "@/lib/i18n/config";
 
 /** Request schemas shared by route handlers, the OpenAPI document and tests. */
 
 const id = z.string().min(1).max(64);
 const optionalId = id.nullable().optional();
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "lowercase letters, digits and hyphens").max(100);
-const localized = z.object({ uz: z.string().trim().min(1).max(200), tr: z.string().trim().min(1).max(200), en: z.string().trim().min(1).max(200) });
-const localizedLong = z.object({ uz: z.string().max(50_000), tr: z.string().max(50_000), en: z.string().max(50_000) });
+// Russian is optional so content created before it was added stays valid; display falls back to English.
+const localized = z.object({ uz: z.string().trim().min(1).max(200), tr: z.string().trim().min(1).max(200), en: z.string().trim().min(1).max(200), ru: z.string().trim().max(200).optional() });
+const localizedLong = z.object({ uz: z.string().max(50_000), tr: z.string().max(50_000), en: z.string().max(50_000), ru: z.string().max(50_000).optional() });
 const httpUrl = z.string().trim().url().max(2000).refine((u) => /^https?:\/\//.test(u), "must be http(s)");
 const timeZone = z.string().max(64).refine((tz) => {
   try {
@@ -16,9 +19,9 @@ const timeZone = z.string().max(64).refine((tz) => {
     return false;
   }
 }, "invalid IANA time zone");
-const locale = z.enum(["uz", "tr", "en"]);
+const locale = z.enum(LOCALES);
 export const targetType = z.enum(["EVENT", "SPORT", "TEAM", "ATHLETE", "COMPETITION"]);
-export const eventStatus = z.enum(["SCHEDULED", "LIVE", "FINISHED", "CANCELLED", "POSTPONED"]);
+export const eventStatus = z.enum(EVENT_STATUSES);
 
 // ───────────── auth ─────────────
 export const registerSchema = z.object({

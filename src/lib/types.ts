@@ -1,6 +1,7 @@
 /** DTOs shared between server and client. Never put secrets in these shapes. */
 
-export type EventStatus = "SCHEDULED" | "LIVE" | "FINISHED" | "CANCELLED" | "POSTPONED";
+export type { EventStatus } from "./status";
+import type { EventStatus } from "./status";
 export type StreamHealth = "UNKNOWN" | "ONLINE" | "DEGRADED" | "OFFLINE";
 export type TargetType = "EVENT" | "SPORT" | "TEAM" | "ATHLETE" | "COMPETITION";
 

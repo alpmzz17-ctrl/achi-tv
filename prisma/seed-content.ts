@@ -3,10 +3,12 @@
  * have them reviewed by qualified counsel for your jurisdiction before launch. Admins can edit
  * every page in Admin › Content › Pages.
  */
-type L = { uz: string; tr: string; en: string };
+import { PAGES_RU } from "./seed-content-ru";
+
+type L = { uz: string; tr: string; en: string; ru?: string };
 export type PageSeed = { slug: string; title: L; body: L };
 
-export const PAGES: PageSeed[] = [
+const BASE_PAGES: PageSeed[] = [
   {
     slug: "about",
     title: { uz: "ACHİ TV haqida", tr: "ACHİ TV hakkında", en: "About ACHİ TV" },
@@ -260,3 +262,8 @@ Lisanslı yayıncılar ACHİ TV’ye HLS akışları, imzalı CDN URL’leri vey
     },
   },
 ];
+
+export const PAGES: PageSeed[] = BASE_PAGES.map((p) => {
+  const ru = PAGES_RU[p.slug];
+  return ru ? { ...p, title: { ...p.title, ru: ru.title }, body: { ...p.body, ru: ru.body } } : p;
+});

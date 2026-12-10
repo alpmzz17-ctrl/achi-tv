@@ -9,11 +9,12 @@ import { api } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { ConfirmButton, ImageField, Panel, Pill, When, useMutation } from "./kit";
 
-type L = { uz: string; tr: string; en: string };
+type L = { uz: string; tr: string; en: string; ru?: string };
 const LOCALES = [
-  ["uz", "O'zbekcha"],
+  ["uz", "Oʻzbekcha"],
   ["tr", "Türkçe"],
   ["en", "English"],
+  ["ru", "Русский"],
 ] as const;
 
 // ───────────── hero ─────────────
@@ -253,7 +254,7 @@ export function PagesEditor({ pages }: { pages: Page[] }) {
 }
 
 function PageForm({ page }: { page: Page }) {
-  const [locale, setLocale] = useState<"uz" | "tr" | "en">("uz");
+  const [locale, setLocale] = useState<(typeof LOCALES)[number][0]>("uz");
   const [v, setV] = useState({ title: page.title, body: page.body, isPublished: page.isPublished });
   const { run, busy, errors } = useMutation();
   return (
@@ -263,7 +264,7 @@ function PageForm({ page }: { page: Page }) {
           {LOCALES.map(([l, label]) => (
             <button key={l} type="button" role="tab" aria-selected={locale === l} onClick={() => setLocale(l)} className={cn("rounded-md px-3 py-1.5 text-xs font-semibold", locale === l ? "bg-white/10 text-white" : "text-muted hover:text-fg")}>
               {label}
-              {!v.body[l].trim() ? <span className="ml-1 text-warning">•</span> : null}
+              {!(v.body[l] ?? "").trim() ? <span className="ml-1 text-warning">•</span> : null}
             </button>
           ))}
         </div>
@@ -273,10 +274,10 @@ function PageForm({ page }: { page: Page }) {
       </div>
       <div className="grid gap-4">
         <Field label={`Title (${locale})`} htmlFor="pg-title" error={errors[`title.${locale}`]}>
-          <Input id="pg-title" value={v.title[locale]} onChange={(e) => setV({ ...v, title: { ...v.title, [locale]: e.target.value } })} />
+          <Input id="pg-title" value={v.title[locale] ?? ""} onChange={(e) => setV({ ...v, title: { ...v.title, [locale]: e.target.value } })} />
         </Field>
         <Field label={`Body (${locale})`} htmlFor="pg-body" hint="Markdown: ## headings, - lists, **bold**, [links](https://…). Raw HTML is not rendered.">
-          <Textarea id="pg-body" rows={18} value={v.body[locale]} onChange={(e) => setV({ ...v, body: { ...v.body, [locale]: e.target.value } })} className="font-mono text-xs leading-relaxed" />
+          <Textarea id="pg-body" rows={18} value={v.body[locale] ?? ""} onChange={(e) => setV({ ...v, body: { ...v.body, [locale]: e.target.value } })} className="font-mono text-xs leading-relaxed" />
         </Field>
         <Switch checked={v.isPublished} onChange={(on) => setV({ ...v, isPublished: on })} label="Published" />
         <div className="flex items-center gap-3">

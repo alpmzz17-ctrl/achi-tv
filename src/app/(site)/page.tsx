@@ -63,7 +63,7 @@ export default async function HomePage() {
         {sports.length ? (
           <section aria-labelledby="sports">
             <SectionHeader id="sports" title={t.home.categories} />
-            <SportRail sports={sports} t={t} />
+            <SportRail sports={sports} t={t} locale={locale} />
           </section>
         ) : null}
 

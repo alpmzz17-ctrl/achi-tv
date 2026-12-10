@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { CalendarDays, Info, Play, Radio } from "lucide-react";
 import { useI18n } from "@/components/providers";
-import { LiveBadge } from "@/components/ui/badge";
+import { EventStatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { SportIcon } from "@/components/sport-icon";
 import { EventArtwork } from "@/components/event/artwork";
@@ -12,6 +12,7 @@ import { HERO_ART } from "@/lib/sport-assets";
 import { Countdown, EventTime } from "@/components/event/time";
 import { FavoriteButton, ReminderButton } from "@/components/event/actions";
 import type { EventCardDTO } from "@/lib/types";
+import { isInPlay, showsScore } from "@/lib/status";
 
 function Side({ name, logo, score, align }: { name: string; logo: string | null; score: string | null; align: "left" | "right" }) {
   return (
@@ -64,10 +65,10 @@ export function HomeHero({ event }: { event: EventCardDTO | null }) {
     );
   }
 
-  const live = event.status === "LIVE";
+  const live = isInPlay(event.status);
   const home = event.participants.find((p) => p.side === "HOME");
   const away = event.participants.find((p) => p.side === "AWAY");
-  const showScore = live || event.status === "FINISHED";
+  const showScore = showsScore(event.status);
 
   return (
     <section className="relative isolate overflow-hidden border-b border-line">
@@ -79,7 +80,7 @@ export function HomeHero({ event }: { event: EventCardDTO | null }) {
       <div className="container-page grid min-h-[460px] items-end gap-10 py-12 md:min-h-[540px] md:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
           <div className="flex flex-wrap items-center gap-3">
-            {live ? <LiveBadge label={t.player.live} /> : <span className="eyebrow text-accent-300">{t.home.heroUpcoming}</span>}
+            {live ? <EventStatusBadge status={event.status} t={t} /> : <span className="eyebrow text-accent-300">{t.home.heroUpcoming}</span>}
             <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg/70">
               <SportIcon icon={event.sport.icon} className="size-3.5" />
               {event.competition?.name ?? event.sport.name}

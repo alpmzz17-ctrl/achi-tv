@@ -2,6 +2,7 @@ import { prisma } from "../db";
 import { pickLocalized, type Locale } from "@/lib/i18n/config";
 import type { SearchResultsDTO } from "@/lib/types";
 import { buildEventWhere, eventCardInclude, toEventCard } from "./events";
+import { OPEN_STATUSES } from "@/lib/status";
 
 /** Global search across events, teams, athletes, competitions and sports. */
 export async function globalSearch(term: string, locale: Locale, limit = 8): Promise<SearchResultsDTO> {
@@ -11,7 +12,7 @@ export async function globalSearch(term: string, locale: Locale, limit = 8): Pro
 
   const [events, teams, athletes, competitions, sports] = await Promise.all([
     prisma.event.findMany({
-      where: { ...buildEventWhere({ q }), status: { in: ["LIVE", "SCHEDULED", "POSTPONED", "FINISHED"] } },
+      where: { ...buildEventWhere({ q }), status: { in: [...OPEN_STATUSES, "FINISHED"] } },
       include: eventCardInclude,
       // live first (enum order SCHEDULED < LIVE), then soonest
       orderBy: [{ status: "desc" }, { startsAt: "asc" }],

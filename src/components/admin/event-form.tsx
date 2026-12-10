@@ -9,6 +9,7 @@ import { useToast } from "@/components/providers";
 import { api, ApiClientError, fieldErrors } from "@/lib/api-client";
 import { ImageField, Panel, Pill } from "./kit";
 import { EntityPicker } from "./entity-picker";
+import { EVENT_STATUSES, type EventStatus } from "@/lib/status";
 
 type Side = "HOME" | "AWAY" | "PARTICIPANT";
 type Participant = { side: Side; order: number; team: { id: string; name: string } | null; athlete: { id: string; name: string } | null; displayName: string; score: string };
@@ -28,7 +29,7 @@ export type EventFormInitial = {
   durationMinutes: number | null;
   venue: string;
   round: string;
-  status: "SCHEDULED" | "LIVE" | "FINISHED" | "CANCELLED" | "POSTPONED";
+  status: EventStatus;
   autoStatus: boolean;
   isPublished: boolean;
   isFeatured: boolean;
@@ -302,7 +303,7 @@ export function EventForm({
           <div className="space-y-4">
             <Field label="Status" htmlFor="ev-status">
               <Select id="ev-status" value={f.status} onChange={(e) => set("status", e.target.value as EventFormInitial["status"])}>
-                {["SCHEDULED", "LIVE", "FINISHED", "POSTPONED", "CANCELLED"].map((s) => (
+                {EVENT_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {s.toLowerCase()}
                   </option>

@@ -24,6 +24,8 @@ enum UserStatus {
 enum EventStatus {
   SCHEDULED
   LIVE
+  HALF_TIME // break in play (half-time, quarter/period break, between rounds)
+  SUSPENDED // interrupted (weather, crowd, medical) — not finished, may resume
   FINISHED
   CANCELLED
   POSTPONED

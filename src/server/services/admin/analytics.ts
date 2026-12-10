@@ -1,4 +1,5 @@
 import { prisma } from "../../db";
+import { IN_PLAY_STATUSES } from "@/lib/status";
 
 /** Dashboard metrics computed from real data (no synthetic numbers). */
 export async function dashboardStats() {
@@ -13,7 +14,7 @@ export async function dashboardStats() {
       prisma.user.count({ where: { lastSeenAt: { gte: day } } }),
       prisma.user.count({ where: { lastSeenAt: { gte: week } } }),
       prisma.user.count({ where: { createdAt: { gte: week } } }),
-      prisma.event.count({ where: { deletedAt: null, isPublished: true, status: "LIVE" } }),
+      prisma.event.count({ where: { deletedAt: null, isPublished: true, status: { in: [...IN_PLAY_STATUSES] } } }),
       prisma.event.count({ where: { deletedAt: null, isPublished: true, status: "SCHEDULED", startsAt: { gte: now } } }),
       prisma.event.aggregate({ _sum: { viewCount: true }, where: { deletedAt: null } }),
       prisma.viewHistory.count({ where: { startedAt: { gte: day } } }),

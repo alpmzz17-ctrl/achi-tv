@@ -6,12 +6,13 @@ import { ConfirmButton, Pill, SearchFilter, Table, Td, When, useMutation, useUrl
 import { Select, Switch } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
+import { EVENT_STATUSES, type EventStatus } from "@/lib/status";
 
 type AdminEventRow = {
   id: string;
   slug: string;
   title: string;
-  status: "SCHEDULED" | "LIVE" | "FINISHED" | "CANCELLED" | "POSTPONED";
+  status: EventStatus;
   autoStatus: boolean;
   isPublished: boolean;
   isFeatured: boolean;
@@ -23,8 +24,8 @@ type AdminEventRow = {
   streams: { id: string }[];
 };
 
-const STATUSES = ["SCHEDULED", "LIVE", "FINISHED", "POSTPONED", "CANCELLED"] as const;
-const STATUS_TONE = { SCHEDULED: "accent", LIVE: "live", FINISHED: "neutral", CANCELLED: "danger", POSTPONED: "warning" } as const;
+const STATUSES = EVENT_STATUSES;
+const STATUS_TONE = { SCHEDULED: "accent", LIVE: "live", HALF_TIME: "live", SUSPENDED: "warning", FINISHED: "neutral", CANCELLED: "danger", POSTPONED: "warning" } as const;
 
 export function EventFilters({ sports }: { sports: { slug: string; name: string }[] }) {
   const { params, set } = useUrlFilters();

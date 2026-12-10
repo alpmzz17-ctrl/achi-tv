@@ -9,6 +9,7 @@ import { EventArtwork } from "@/components/event/artwork";
 import { Countdown } from "@/components/event/time";
 import { ReminderButton } from "@/components/event/actions";
 import type { EventDetailDTO } from "@/lib/types";
+import { isOngoing } from "@/lib/status";
 
 function Panel({ event, icon, title, body, children }: { event: EventDetailDTO; icon: React.ReactNode; title: string; body?: string; children?: React.ReactNode }) {
   return (
@@ -40,10 +41,10 @@ export function EventStage({ event, preview = false }: { event: EventDetailDTO; 
     return () => clearInterval(id);
   }, [event.status, event.startsAt, router]);
 
-  if ((event.status === "LIVE" || preview) && event.sources.length) {
+  if ((isOngoing(event.status) || preview) && event.sources.length) {
     return <HlsPlayer eventId={event.id} sources={event.sources} preview={preview} poster={<EventArtwork event={event} size="hero" className="absolute inset-0 opacity-90" />} />;
   }
-  if (event.status === "LIVE") {
+  if (isOngoing(event.status)) {
     return <Panel event={event} icon={<ShieldCheck className="size-5" />} title={t.event.noStream} body={t.event.noStreamHint} />;
   }
   if (event.status === "SCHEDULED") {

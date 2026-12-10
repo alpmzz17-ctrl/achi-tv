@@ -6,6 +6,7 @@ import { setEventStatus } from "@/server/services/admin/events";
 import { dispatchAnnouncement } from "@/server/services/admin/announcements";
 import { dueStartingSoon, notifyStartingSoonFor, refreshAnnouncementStats } from "@/server/services/notifications";
 import { checkAllSources } from "@/server/streams/health";
+import { ONGOING_STATUSES } from "@/lib/status";
 
 const STALE_START_MS = 6 * 60 * 60 * 1000;
 const DEFAULT_MAX_LIVE_MS = 6 * 60 * 60 * 1000;
@@ -26,7 +27,7 @@ export async function runAutoStatus(now = new Date()) {
     where: {
       autoStatus: true,
       deletedAt: null,
-      status: "LIVE",
+      status: { in: [...ONGOING_STATUSES] },
       OR: [{ endsAt: { lte: now } }, { endsAt: null, startsAt: { lte: new Date(now.getTime() - DEFAULT_MAX_LIVE_MS) } }],
     },
     select: { id: true },

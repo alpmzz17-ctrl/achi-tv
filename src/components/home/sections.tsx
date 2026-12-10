@@ -6,8 +6,10 @@ import { AMBIENT_ART, sportArtwork } from "@/lib/sport-assets";
 import { cn } from "@/lib/cn";
 import type { SportDTO } from "@/lib/types";
 import type { Dictionary } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/config";
+import { pluralForm } from "@/lib/format";
 
-export function SportRail({ sports, t }: { sports: SportDTO[]; t: Dictionary }) {
+export function SportRail({ sports, t, locale }: { sports: SportDTO[]; t: Dictionary; locale: Locale }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
       {sports.map((s) => (
@@ -35,12 +37,12 @@ export function SportRail({ sports, t }: { sports: SportDTO[]; t: Dictionary }) 
             {s.liveCount ? (
               <span className="flex items-center gap-1 font-semibold text-live">
                 <span className="size-1.5 rounded-full bg-live" />
-                {s.liveCount} {t.status.LIVE}
+                {s.liveCount} {pluralForm(s.liveCount, locale, t.common.liveCount)}
               </span>
             ) : null}
             {s.upcomingCount ? (
               <span>
-                {s.upcomingCount} {t.status.SCHEDULED.toLowerCase()}
+                {s.upcomingCount} {pluralForm(s.upcomingCount, locale, t.common.upcomingCount)}
               </span>
             ) : null}
             {!s.liveCount && !s.upcomingCount ? <span>—</span> : null}

@@ -6,7 +6,8 @@ import { EventStage } from "@/components/event/event-stage";
 import { EventGrid } from "@/components/event/event-card";
 import { EventTime } from "@/components/event/time";
 import { FavoriteButton, ShareButton } from "@/components/event/actions";
-import { HealthBadge, LiveBadge, StatusBadge } from "@/components/ui/badge";
+import { EventStatusBadge, HealthBadge } from "@/components/ui/badge";
+import { isInPlay, isOngoing, showsScore } from "@/lib/status";
 import { SectionHeader } from "@/components/ui/feedback";
 import { SportIcon } from "@/components/sport-icon";
 import { TgAutoRefresh } from "@/components/tg/tg-auto-refresh";
@@ -15,7 +16,7 @@ import { getI18n } from "@/server/i18n";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { hasPermission } from "@/server/auth/rbac";
 import { getEventDetail, relatedEvents } from "@/server/services/events";
-import { compactNumber, formatDateTime } from "@/lib/format";
+import { countLabel, formatDateTime, roundNumber } from "@/lib/format";
 import type { ParticipantDTO } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ export default async function EventPage(props: Props) {
   const home = event.participants.find((p) => p.side === "HOME");
   const away = event.participants.find((p) => p.side === "AWAY");
   const others = event.participants.filter((p) => p.side === "PARTICIPANT");
-  const showScore = event.status === "LIVE" || event.status === "FINISHED";
+  const showScore = showsScore(event.status);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -111,12 +112,12 @@ export default async function EventPage(props: Props) {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                {event.status === "LIVE" ? <LiveBadge label={t.player.live} /> : <StatusBadge status={event.status} label={t.status[event.status]} />}
+                <EventStatusBadge status={event.status} t={t} />
                 {event.status === "LIVE" && event.statusDetail ? <span className="font-display text-sm font-bold tabular-nums text-live">{event.statusDetail}</span> : null}
-                {event.status === "LIVE" ? (
+                {isInPlay(event.status) ? (
                   <span className="inline-flex items-center gap-1 text-xs text-muted">
                     <Eye className="size-3.5" />
-                    {compactNumber(event.viewCount, locale)} {t.common.views}
+                    {countLabel(event.viewCount, locale, t.common.views)}
                   </span>
                 ) : null}
               </div>
@@ -197,7 +198,7 @@ export default async function EventPage(props: Props) {
                   <Medal className="mt-0.5 size-4 shrink-0 text-muted" />
                   <div>
                     <dt className="text-xs text-muted">{t.event.round}</dt>
-                    <dd className="font-semibold text-white">{event.round}</dd>
+                    <dd className="font-semibold text-white">{roundNumber(event.round)}</dd>
                   </div>
                 </div>
               ) : null}
@@ -221,7 +222,7 @@ export default async function EventPage(props: Props) {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted">{t.event.noStreamHint}</p>
+              <p className="text-sm text-muted">{t.event.noStream}</p>
             )}
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-subtle">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
@@ -234,7 +235,7 @@ export default async function EventPage(props: Props) {
             ) : null}
           </div>
         </aside>
-        {event.status === "LIVE" ? <TgAutoRefresh seconds={60} /> : null}
+        {isOngoing(event.status) ? <TgAutoRefresh seconds={60} /> : null}
       </div>
 
       {related.length ? (

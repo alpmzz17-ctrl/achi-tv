@@ -11,6 +11,8 @@ import { getPreferences, subscribe, unsubscribe, updatePreferences } from "@/ser
 import { normalizeLocale, LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
 import { addDays, formatDate, formatDateTime, formatTime } from "@/lib/format";
 import type { EventCardDTO, PreferencesDTO } from "@/lib/types";
+import { getDictionary } from "@/lib/i18n";
+import { isInPlay, showsScore } from "@/lib/status";
 import { botTexts, type BotTexts } from "./texts";
 
 export type AppUser = { id: string; locale: Locale; timezone: string; status: string };
@@ -50,7 +52,14 @@ function participantsLine(e: EventCardDTO) {
 }
 
 export function eventCardText(e: EventCardDTO, t: BotTexts, locale: Locale, tz: string) {
-  const head = [e.status === "LIVE" ? `● <b>${t.live_}</b>` : null, escapeHtml(e.sport.name), e.competition ? escapeHtml(e.competition.name) : null].filter(Boolean).join(" · ");
+  const status = getDictionary(locale).status[e.status];
+  const head = [
+    isInPlay(e.status) ? `● <b>${e.status === "LIVE" ? t.live_ : status}</b>${e.status === "LIVE" && e.statusDetail ? ` ${escapeHtml(e.statusDetail)}` : ""}` : e.status !== "SCHEDULED" ? `<b>${status}</b>` : null,
+    escapeHtml(e.sport.name),
+    e.competition ? escapeHtml(e.competition.name) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const lines = [head, `<b>${escapeHtml(e.title)}</b>`];
   const p = participantsLine(e);
   if (p && p !== escapeHtml(e.title)) lines.push(p);
@@ -63,14 +72,14 @@ function eventLine(e: EventCardDTO, locale: Locale, tz: string, withDate = false
   const when =
     e.status === "LIVE"
       ? `●${e.statusDetail ? ` ${escapeHtml(e.statusDetail)}` : ""}`
-      : e.status === "FINISHED"
-        ? "FT"
+      : e.status !== "SCHEDULED"
+        ? `${isInPlay(e.status) ? "● " : ""}${getDictionary(locale).status[e.status]}`
         : withDate
           ? `${formatDate(e.startsAt, locale, tz)} ${formatTime(e.startsAt, locale, tz)}`
           : formatTime(e.startsAt, locale, tz);
   const home = e.participants.find((p) => p.side === "HOME");
   const away = e.participants.find((p) => p.side === "AWAY");
-  const scored = (e.status === "LIVE" || e.status === "FINISHED") && home && away && home.score != null && away.score != null;
+  const scored = showsScore(e.status) && home && away && home.score != null && away.score != null;
   const label = scored ? `${escapeHtml(home.name)} <b>${escapeHtml(home.score!)}:${escapeHtml(away.score!)}</b> ${escapeHtml(away.name)}` : escapeHtml(e.title);
   return `${when}  ${label}${e.competition ? ` <i>· ${escapeHtml(e.competition.shortName ?? e.competition.name)}</i>` : ""}`;
 }
@@ -128,6 +137,16 @@ async function sendList(ctx: BotContext, header: string, events: EventCardDTO[],
   const shown = events.slice(0, LIST_LIMIT);
   const text = [header, "", ...shown.map((e) => eventLine(e, ctx.locale, tz, withDate)), ...(events.length > LIST_LIMIT ? ["", ctx.t.more] : [])].join("\n");
   return ctx.reply(text, { parse_mode: "HTML", reply_markup: listKeyboard(shown), link_preview_options: { is_disabled: true } });
+}
+
+/** Two-by-two language picker; the active language is ticked. */
+function languageKeyboard(current: Locale) {
+  const kb = new InlineKeyboard();
+  LOCALES.forEach((l, i) => {
+    kb.text(`${l === current ? "✓ " : ""}${LOCALE_LABELS[l].name}`, `lang:${l}`);
+    if (i % 2 === 1) kb.row();
+  });
+  return kb;
 }
 
 function mainMenu(t: BotTexts) {
@@ -207,7 +226,9 @@ export function createBot(token: string) {
     }
     if (payload?.startsWith("event_")) return sendEventCard(ctx, payload.slice(6));
     const name = escapeHtml(ctx.from?.first_name ?? "");
-    return ctx.reply(ctx.t.welcome(name), { parse_mode: "HTML", reply_markup: mainMenu(ctx.t) });
+    await ctx.reply(ctx.t.welcome(name), { parse_mode: "HTML", reply_markup: mainMenu(ctx.t) });
+    // language choice right away (the current one is pre-selected from Telegram or the saved profile)
+    return ctx.reply(ctx.t.chooseLanguage, { reply_markup: languageKeyboard(ctx.locale) });
   });
 
   bot.command("help", (ctx) => ctx.reply(ctx.t.help, { parse_mode: "HTML", reply_markup: mainMenu(ctx.t) }));
@@ -230,11 +251,7 @@ export function createBot(token: string) {
     if (!ctx.appUser) return;
     return ctx.reply(ctx.t.notifTitle, { parse_mode: "HTML", reply_markup: prefsKeyboard(ctx.t, await getPreferences(ctx.appUser.id)) });
   });
-  bot.command("language", (ctx) => {
-    const kb = new InlineKeyboard();
-    for (const l of LOCALES) kb.text(LOCALE_LABELS[l].name, `lang:${l}`);
-    return ctx.reply(ctx.t.language, { reply_markup: kb });
-  });
+  bot.command("language", (ctx) => ctx.reply(ctx.t.chooseLanguage, { reply_markup: languageKeyboard(ctx.locale) }));
 
   bot.callbackQuery(/^cmd:(\w+)$/, async (ctx) => {
     await ctx.answerCallbackQuery();
@@ -248,11 +265,7 @@ export function createBot(token: string) {
       return sendList(ctx, ctx.t.favoritesHeader, favs.filter((f) => f.event).map((f) => f.event!), ctx.t.noFavorites, true);
     }
     if (cmd === "notifications" && ctx.appUser) return ctx.reply(ctx.t.notifTitle, { parse_mode: "HTML", reply_markup: prefsKeyboard(ctx.t, await getPreferences(ctx.appUser.id)) });
-    if (cmd === "language") {
-      const kb = new InlineKeyboard();
-      for (const l of LOCALES) kb.text(LOCALE_LABELS[l].name, `lang:${l}`);
-      return ctx.reply(ctx.t.language, { reply_markup: kb });
-    }
+    if (cmd === "language") return ctx.reply(ctx.t.chooseLanguage, { reply_markup: languageKeyboard(ctx.locale) });
   });
 
   bot.callbackQuery(/^ev:(\w+)$/, async (ctx) => {
@@ -306,7 +319,7 @@ export function createBot(token: string) {
     await ctx.editMessageReplyMarkup({ reply_markup: prefsKeyboard(ctx.t, next) }).catch(() => {});
   });
 
-  bot.callbackQuery(/^lang:(uz|tr|en)$/, async (ctx) => {
+  bot.callbackQuery(/^lang:(uz|tr|en|ru)$/, async (ctx) => {
     if (!ctx.appUser) return ctx.answerCallbackQuery();
     const locale = ctx.match[1] as Locale;
     await prisma.user.update({ where: { id: ctx.appUser.id }, data: { locale } });
@@ -335,15 +348,15 @@ export async function configureBot(bot: Bot<BotContext>) {
       { command: "scores", description: t.scores },
       { command: "today", description: t.today },
       { command: "schedule", description: t.schedule },
-      { command: "football", description: "Football" },
-      { command: "ufc", description: "UFC" },
-      { command: "tennis", description: "Tennis" },
-      { command: "basketball", description: "Basketball" },
-      { command: "f1", description: "Formula 1" },
+      { command: "football", description: t.cmd.football },
+      { command: "ufc", description: t.cmd.ufc },
+      { command: "tennis", description: t.cmd.tennis },
+      { command: "basketball", description: t.cmd.basketball },
+      { command: "f1", description: t.cmd.f1 },
       { command: "favorites", description: t.favorites },
       { command: "notifications", description: t.notifications },
       { command: "language", description: t.language },
-      { command: "help", description: "Help" },
+      { command: "help", description: t.cmd.help },
     ];
     await bot.api.setMyCommands(commands, locale === "en" ? {} : { language_code: locale });
   }

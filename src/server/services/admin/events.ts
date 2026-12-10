@@ -4,6 +4,7 @@ import { Errors } from "../../http";
 import { logger } from "../../logger";
 import type { EventStatus, Prisma } from "@/generated/prisma/client";
 import { slugify, utcToZonedLocal, zonedLocalToUtc } from "@/lib/format";
+import { isInPlay, isOngoing } from "@/lib/status";
 import type { EventInput } from "../../validation";
 import { audit } from "../audit";
 import { notifyEvent } from "../notifications";
@@ -134,7 +135,7 @@ export async function createEvent(input: EventInput, actor: Actor) {
   });
   await invalidate(CacheNS.events, CacheNS.categories);
   await audit({ actorId: actor.id, action: "event.create", entityType: "Event", entityId: event.id, summary: event.title, ip: actor.ip });
-  if (event.isPublished) await safeNotify(event.id, event.status === "LIVE" ? "LIVE" : "PUBLISHED");
+  if (event.isPublished) await safeNotify(event.id, isInPlay(event.status) ? "LIVE" : "PUBLISHED");
   return event;
 }
 
@@ -167,8 +168,8 @@ export async function updateEvent(id: string, input: EventInput, actor: Actor) {
   await audit({ actorId: actor.id, action: "event.update", entityType: "Event", entityId: id, summary: event.title, ip: actor.ip });
 
   if (event.isPublished) {
-    if (!before.isPublished) await safeNotify(id, event.status === "LIVE" ? "LIVE" : "PUBLISHED");
-    else if (before.status !== event.status) await notifyForStatus(id, event.status);
+    if (!before.isPublished) await safeNotify(id, isInPlay(event.status) ? "LIVE" : "PUBLISHED");
+    else if (before.status !== event.status) await notifyForStatus(id, before.status, event.status);
     else if (before.startsAt.getTime() !== event.startsAt.getTime()) await safeNotify(id, "STATUS_CHANGED");
   }
   return event;
@@ -182,15 +183,17 @@ async function safeNotify(eventId: string, notice: Parameters<typeof notifyEvent
   }
 }
 
-async function notifyForStatus(eventId: string, status: EventStatus) {
-  if (status === "LIVE") await safeNotify(eventId, "LIVE");
-  else if (status === "CANCELLED" || status === "POSTPONED") await safeNotify(eventId, "STATUS_CHANGED");
+async function notifyForStatus(eventId: string, before: EventStatus, status: EventStatus) {
+  if (status === "LIVE" && !isOngoing(before)) await safeNotify(eventId, "LIVE");
+  else if (status === "CANCELLED" || status === "POSTPONED" || status === "SUSPENDED") await safeNotify(eventId, "STATUS_CHANGED");
 }
 
 const ALLOWED_TRANSITIONS: Record<EventStatus, EventStatus[]> = {
   SCHEDULED: ["LIVE", "CANCELLED", "POSTPONED", "FINISHED"],
   POSTPONED: ["SCHEDULED", "CANCELLED", "LIVE"],
-  LIVE: ["FINISHED", "CANCELLED", "SCHEDULED"],
+  LIVE: ["HALF_TIME", "SUSPENDED", "FINISHED", "CANCELLED", "SCHEDULED"],
+  HALF_TIME: ["LIVE", "SUSPENDED", "FINISHED", "CANCELLED"],
+  SUSPENDED: ["LIVE", "HALF_TIME", "FINISHED", "POSTPONED", "CANCELLED"],
   FINISHED: ["LIVE", "SCHEDULED"],
   CANCELLED: ["SCHEDULED"],
 };
@@ -212,7 +215,7 @@ export async function setEventStatus(id: string, status: EventStatus, actor: Act
   });
   await invalidate(CacheNS.events, CacheNS.categories);
   await audit({ actorId: actor?.id ?? null, action: `event.status.${status.toLowerCase()}`, entityType: "Event", entityId: id, summary: `${before.status} → ${status}`, ip: actor?.ip });
-  if (event.isPublished) await notifyForStatus(id, status);
+  if (event.isPublished) await notifyForStatus(id, before.status, status);
   return event;
 }
 
@@ -225,7 +228,7 @@ export async function setEventPublished(id: string, published: boolean, actor: A
   });
   await invalidate(CacheNS.events, CacheNS.categories);
   await audit({ actorId: actor.id, action: published ? "event.publish" : "event.unpublish", entityType: "Event", entityId: id, summary: event.title, ip: actor.ip });
-  if (published && !before.isPublished && ["SCHEDULED", "LIVE"].includes(event.status)) await safeNotify(id, event.status === "LIVE" ? "LIVE" : "PUBLISHED");
+  if (published && !before.isPublished && (event.status === "SCHEDULED" || isInPlay(event.status))) await safeNotify(id, isInPlay(event.status) ? "LIVE" : "PUBLISHED");
   return event;
 }
 

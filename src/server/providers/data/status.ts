@@ -5,22 +5,29 @@ import type { EventStatus } from "@/generated/prisma/client";
  * five ACHİ TV statuses. Unknown codes fall back to time/score heuristics in `resolveStatus`.
  */
 const LIVE = new Set([
-  "1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT", "SUSP", "IN PLAY", "INPLAY", "IN_PLAY", "PAUSED",
-  "Q1", "Q2", "Q3", "Q4", "OT", "BT", "P1", "P2", "P3", "PT",
-  // MMA / combat: intros, pre-fight, end of round
-  "IN", "PF", "EOR",
+  "1H", "2H", "ET", "P", "LIVE", "IN PLAY", "INPLAY", "IN_PLAY",
+  "Q1", "Q2", "Q3", "Q4", "OT", "P1", "P2", "P3", "PT",
+  // MMA / combat: intros, pre-fight
+  "IN", "PF",
   // TheSportsDB long forms
-  "FIRST HALF", "SECOND HALF", "HALFTIME", "HALF TIME", "EXTRA TIME", "PENALTY IN PROGRESS", "IN PROGRESS",
+  "FIRST HALF", "SECOND HALF", "EXTRA TIME", "PENALTY IN PROGRESS", "IN PROGRESS",
 ]);
+/** Breaks in play: half-time, break before extra time, quarter/period breaks, end of a round. */
+const HALF_TIME = new Set(["HT", "BT", "PAUSED", "HALFTIME", "HALF TIME", "BREAK", "QT", "EOR", "END OF ROUND"]);
+/** Interrupted matches that may resume. */
+const SUSPENDED = new Set(["INT", "SUSP", "SUSPENDED", "INTERRUPTED", "MATCH SUSPENDED", "DELAYED"]);
 const FINISHED = new Set(["FT", "AET", "PEN", "AOT", "AP", "AW", "AWD", "WO", "FINISHED", "MATCH FINISHED", "ENDED", "FINAL", "AWARDED", "AFTER OVER TIME", "AFTER PENALTIES"]);
 const POSTPONED = new Set(["PST", "POST", "POSTPONED", "MATCH POSTPONED", "TBD"]);
 const CANCELLED = new Set(["CANC", "ABD", "CANCELLED", "CANCELED", "MATCH CANCELLED", "ABANDONED", "MATCH ABANDONED"]);
 const SCHEDULED = new Set(["NS", "NOT STARTED", "SCHEDULED", "TIMED", ""]);
 
+/** Provider status code → normalized ACHİ TV status (null when unknown). */
 export function mapStatusCode(code: string | null | undefined): EventStatus | null {
   const c = (code ?? "").trim().toUpperCase();
   if (SCHEDULED.has(c)) return c === "" ? null : "SCHEDULED";
   if (LIVE.has(c)) return "LIVE";
+  if (HALF_TIME.has(c)) return "HALF_TIME";
+  if (SUSPENDED.has(c)) return "SUSPENDED";
   if (FINISHED.has(c)) return "FINISHED";
   if (CANCELLED.has(c)) return "CANCELLED";
   if (POSTPONED.has(c)) return c === "TBD" ? "SCHEDULED" : "POSTPONED";
@@ -31,7 +38,8 @@ export function mapStatusCode(code: string | null | undefined): EventStatus | nu
 export function liveDetail(code: string | null | undefined, elapsed?: number | null): string | null {
   const c = (code ?? "").trim().toUpperCase();
   if (elapsed != null && ["1H", "2H", "ET", "LIVE"].includes(c)) return `${elapsed}'`;
-  if (["HT", "BT", "P", "Q1", "Q2", "Q3", "Q4", "OT", "P1", "P2", "P3", "INT", "SUSP", "EOR"].includes(c)) return c;
+  // breaks and interruptions are expressed by the status itself (HALF_TIME / SUSPENDED)
+  if (["P", "Q1", "Q2", "Q3", "Q4", "OT", "P1", "P2", "P3"].includes(c)) return c;
   return null;
 }
 

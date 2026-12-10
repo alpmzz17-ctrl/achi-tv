@@ -1,12 +1,13 @@
 import en, { type Dictionary } from "./dictionaries/en";
 import tr from "./dictionaries/tr";
 import uz from "./dictionaries/uz";
+import ru from "./dictionaries/ru";
 import type { Locale } from "./config";
 
 export * from "./config";
 export type { Dictionary };
 
-const dictionaries: Record<Locale, Dictionary> = { uz, tr, en };
+const dictionaries: Record<Locale, Dictionary> = { uz, tr, en, ru };
 
 export function getDictionary(locale: Locale): Dictionary {
   return dictionaries[locale] ?? dictionaries.uz;

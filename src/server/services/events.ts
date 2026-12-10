@@ -6,6 +6,7 @@ import { addDays, dayKey, startOfDayInTz } from "@/lib/format";
 import type { EventCardDTO, EventDetailDTO, EventStatus, ParticipantDTO, SourceSummaryDTO } from "@/lib/types";
 import { getSetting } from "./settings";
 import { dataProvider } from "../providers/data/registry";
+import { IN_PLAY_STATUSES, ONGOING_STATUSES, OPEN_STATUSES } from "@/lib/status";
 
 /** Public visibility: published and not archived. */
 export const PUBLIC_EVENT_WHERE = { isPublished: true, deletedAt: null } satisfies Prisma.EventWhereInput;
@@ -53,7 +54,7 @@ export function toEventCard(e: EventWithCard, locale: Locale): EventCardDTO {
     slug: e.slug,
     title: e.title,
     status: e.status as EventStatus,
-    statusDetail: e.status === "LIVE" ? e.statusDetail : null,
+    statusDetail: e.status === "LIVE" ? e.statusDetail : null, // HALF_TIME / SUSPENDED speak for themselves
     startsAt: e.startsAt.toISOString(),
     endsAt: e.endsAt?.toISOString() ?? null,
     timezone: e.timezone,
@@ -116,7 +117,7 @@ export async function listEvents(q: EventListQuery, locale: Locale) {
 export function liveEvents(locale: Locale, sport?: string) {
   return cached(CacheNS.events, `live:${locale}:${sport ?? "*"}`, 15, async () => {
     const rows = await prisma.event.findMany({
-      where: { ...PUBLIC_EVENT_WHERE, status: "LIVE", ...(sport ? { sport: { slug: sport } } : {}) },
+      where: { ...PUBLIC_EVENT_WHERE, status: { in: [...IN_PLAY_STATUSES] }, ...(sport ? { sport: { slug: sport } } : {}) },
       include: eventCardInclude,
       orderBy: [{ isFeatured: "desc" }, { viewCount: "desc" }, { startsAt: "asc" }],
       take: 100,
@@ -146,7 +147,7 @@ export function upcomingEvents(locale: Locale, opts: { sport?: string; limit?: n
 export function featuredEvents(locale: Locale, limit = 6) {
   return cached(CacheNS.events, `featured:${locale}:${limit}`, 30, async () => {
     const rows = await prisma.event.findMany({
-      where: { ...PUBLIC_EVENT_WHERE, isFeatured: true, status: { in: ["SCHEDULED", "LIVE", "POSTPONED"] } },
+      where: { ...PUBLIC_EVENT_WHERE, isFeatured: true, status: { in: [...OPEN_STATUSES] } },
       include: eventCardInclude,
       orderBy: [{ featuredOrder: "asc" }, { startsAt: "asc" }],
       take: limit,
@@ -209,11 +210,11 @@ export async function relatedEvents(event: { id: string; sport: { id: string }; 
     where: {
       ...PUBLIC_EVENT_WHERE,
       id: { not: event.id },
-      status: { in: ["SCHEDULED", "LIVE"] },
+      status: { in: ["SCHEDULED", ...ONGOING_STATUSES] },
       OR: [{ sportId: event.sport.id }, ...(event.competition ? [{ competitionId: event.competition.id }] : [])],
     },
     include: eventCardInclude,
-    // enum order is SCHEDULED < LIVE, so desc lists live events first
+    // enum order is SCHEDULED < LIVE < HALF_TIME < SUSPENDED, so desc lists started events first
     orderBy: [{ status: "desc" }, { startsAt: "asc" }],
     take: limit,
   });
@@ -231,8 +232,8 @@ export async function heroEvent(locale: Locale): Promise<EventCardDTO | null> {
       if (pinned && pinned.status !== "FINISHED" && pinned.status !== "CANCELLED") return toEventCard(pinned, locale);
     }
     const candidates: Prisma.EventWhereInput[] = [
-      { status: "LIVE", isFeatured: true },
-      { status: "LIVE" },
+      { status: { in: [...IN_PLAY_STATUSES] }, isFeatured: true },
+      { status: { in: [...IN_PLAY_STATUSES] } },
       { status: "SCHEDULED", isFeatured: true, startsAt: { gte: new Date() } },
       { status: "SCHEDULED", startsAt: { gte: new Date() } },
     ];

@@ -13,7 +13,10 @@ describe("status mapping", () => {
   it("maps provider codes to ACHİ TV statuses", () => {
     expect(mapStatusCode("NS")).toBe("SCHEDULED");
     expect(mapStatusCode("2H")).toBe("LIVE");
-    expect(mapStatusCode("HT")).toBe("LIVE");
+    expect(mapStatusCode("HT")).toBe("HALF_TIME");
+    expect(mapStatusCode("PAUSED")).toBe("HALF_TIME");
+    expect(mapStatusCode("INT")).toBe("SUSPENDED");
+    expect(mapStatusCode("SUSP")).toBe("SUSPENDED");
     expect(mapStatusCode("Q3")).toBe("LIVE");
     expect(mapStatusCode("FT")).toBe("FINISHED");
     expect(mapStatusCode("AET")).toBe("FINISHED");
@@ -33,7 +36,8 @@ describe("status mapping", () => {
 
   it("builds a live progress label", () => {
     expect(liveDetail("2H", 67)).toBe("67'");
-    expect(liveDetail("HT")).toBe("HT");
+    expect(liveDetail("HT")).toBeNull(); // expressed by the HALF_TIME status itself
+    expect(liveDetail("Q3")).toBe("Q3");
     expect(liveDetail("FT")).toBeNull();
   });
 
@@ -43,6 +47,8 @@ describe("status mapping", () => {
     expect(nextStatus(started, "FINISHED", NOW)).toBe("FINISHED");
     expect(nextStatus({ ...started, autoStatus: false }, "FINISHED", NOW)).toBe("LIVE");
     expect(nextStatus(null, "SCHEDULED", NOW)).toBe("SCHEDULED");
+    expect(nextStatus({ ...started, status: "HALF_TIME" }, "SCHEDULED", NOW)).toBe("HALF_TIME");
+    expect(nextStatus({ ...started, status: "HALF_TIME" }, "LIVE", NOW)).toBe("LIVE");
   });
 });
 

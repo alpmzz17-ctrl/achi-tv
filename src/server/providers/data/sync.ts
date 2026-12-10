@@ -5,6 +5,7 @@ import { invalidate, CacheNS } from "@/server/cache";
 import { Errors } from "@/server/http";
 import { notifyEvent } from "@/server/services/notifications";
 import { slugify } from "@/lib/format";
+import { isOngoing, ONGOING_STATUSES } from "@/lib/status";
 import type { DataFeed, EventStatus, Prisma } from "@/generated/prisma/client";
 import { dataProvider } from "./registry";
 import { EXPECTED_MINUTES } from "./status";
@@ -95,7 +96,7 @@ async function syncParticipants(ctx: Ctx, eventId: string, f: NormalizedFixture)
 export function nextStatus(current: { status: EventStatus; autoStatus: boolean; startsAt: Date } | null, incoming: EventStatus, now: Date): EventStatus {
   if (!current) return incoming;
   if (!current.autoStatus) return current.status; // an editor set the status by hand
-  if (incoming === "SCHEDULED" && (current.status === "LIVE" || current.status === "FINISHED") && current.startsAt <= now) return current.status;
+  if (incoming === "SCHEDULED" && (isOngoing(current.status) || current.status === "FINISHED") && current.startsAt <= now) return current.status;
   return incoming;
 }
 
@@ -145,8 +146,9 @@ async function upsertFixture(ctx: Ctx, f: NormalizedFixture): Promise<"created" 
 
   if (existing && existing.isPublished && existing.status !== status) {
     try {
-      if (status === "LIVE") await notifyEvent(eventId, "LIVE");
-      else if (status === "CANCELLED" || status === "POSTPONED") await notifyEvent(eventId, "STATUS_CHANGED");
+      // kick-off notifies once; breaks and restarts (LIVE ⇄ HALF_TIME) are not news
+      if (status === "LIVE" && !isOngoing(existing.status)) await notifyEvent(eventId, "LIVE");
+      else if (status === "CANCELLED" || status === "POSTPONED" || status === "SUSPENDED") await notifyEvent(eventId, "STATUS_CHANGED");
     } catch (err) {
       logger.error({ err, eventId }, "sync notification failed");
     }
@@ -221,7 +223,7 @@ export async function dueFeeds(now = new Date()) {
       where: {
         dataFeedId: feed.id,
         deletedAt: null,
-        OR: [{ status: "LIVE" }, { status: "SCHEDULED", startsAt: { gte: new Date(now.getTime() - 3 * 3_600_000), lte: new Date(now.getTime() + 15 * 60_000) } }],
+        OR: [{ status: { in: [...ONGOING_STATUSES] } }, { status: "SCHEDULED", startsAt: { gte: new Date(now.getTime() - 3 * 3_600_000), lte: new Date(now.getTime() + 15 * 60_000) } }],
       },
     });
     const minutes = Math.max(active ? feed.liveIntervalMinutes : feed.syncIntervalMinutes, provider.info.minIntervalMinutes);

@@ -5,6 +5,7 @@ import { HealthBadge } from "@/components/ui/badge";
 import { dashboardStats } from "@/server/services/admin/analytics";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { hasPermission } from "@/server/auth/rbac";
+import { isInPlay } from "@/lib/status";
 
 export const metadata = { title: "Dashboard" };
 
@@ -68,7 +69,7 @@ export default async function AdminDashboard() {
                   <Link href={`/admin/events/${p.id}`} className="min-w-0 flex-1 truncate hover:text-white">
                     {p.title}
                   </Link>
-                  {p.status === "LIVE" ? <Pill tone="live">LIVE</Pill> : null}
+                  {isInPlay(p.status) ? <Pill tone="live">LIVE</Pill> : null}
                   <span className="tabular-nums text-muted">{fmt(p.viewCount)}</span>
                 </li>
               ))}

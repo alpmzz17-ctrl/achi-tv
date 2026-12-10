@@ -3,7 +3,7 @@ import { MapPin } from "lucide-react";
 import { EventStage } from "@/components/event/event-stage";
 import { EventTime } from "@/components/event/time";
 import { FavoriteButton, ShareButton } from "@/components/event/actions";
-import { HealthBadge, LiveBadge, StatusBadge } from "@/components/ui/badge";
+import { EventStatusBadge, HealthBadge } from "@/components/ui/badge";
 import { TgEventList } from "@/components/tg/tg-list";
 import { Competitors } from "@/components/event/event-card";
 import { getI18n } from "@/server/i18n";
@@ -22,7 +22,8 @@ export default async function TgEvent({ params }: { params: Promise<{ slug: stri
       <EventStage event={event} />
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          {event.status === "LIVE" ? <LiveBadge label={t.player.live} /> : <StatusBadge status={event.status} label={t.status[event.status]} />}
+          <EventStatusBadge status={event.status} t={t} />
+          {event.status === "LIVE" && event.statusDetail ? <span className="font-display text-sm font-bold tabular-nums text-live">{event.statusDetail}</span> : null}
           <span className="truncate text-xs font-semibold uppercase tracking-wider text-muted">{event.competition?.name ?? event.sport.name}</span>
         </div>
         <h1 className="font-display text-2xl font-black leading-tight text-white">{event.title}</h1>

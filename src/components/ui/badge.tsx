@@ -33,11 +33,28 @@ export function LiveBadge({ label = "LIVE", className }: { label?: string; class
   );
 }
 
-const statusTone: Record<EventStatus, Tone> = { SCHEDULED: "accent", LIVE: "live", FINISHED: "neutral", CANCELLED: "danger", POSTPONED: "warning" };
+const statusTone: Record<EventStatus, Tone> = {
+  SCHEDULED: "accent",
+  LIVE: "live",
+  HALF_TIME: "live",
+  SUSPENDED: "warning",
+  FINISHED: "neutral",
+  CANCELLED: "danger",
+  POSTPONED: "warning",
+};
 
+/** Single badge for every event status; the label always comes from `t.status[status]`. */
 export function StatusBadge({ status, label }: { status: EventStatus; label: string }) {
-  if (status === "LIVE") return <LiveBadge label={label} />;
+  if (status === "LIVE" || status === "HALF_TIME") return <LiveBadge label={label} />;
   return <Badge tone={statusTone[status]}>{label}</Badge>;
+}
+
+/**
+ * Localized badge for an event status. The only place that turns a status code into a badge:
+ * LIVE uses the short broadcast label ("LIVE" / "JONLI" / "В ЭФИРЕ"), every other code `t.status`.
+ */
+export function EventStatusBadge({ status, t }: { status: EventStatus; t: { status: Record<EventStatus, string>; player: { live: string } } }) {
+  return <StatusBadge status={status} label={status === "LIVE" ? t.player.live : t.status[status]} />;
 }
 
 const healthTone: Record<StreamHealth, Tone> = { UNKNOWN: "neutral", ONLINE: "success", DEGRADED: "warning", OFFLINE: "danger" };

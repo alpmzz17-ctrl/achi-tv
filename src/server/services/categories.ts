@@ -3,6 +3,7 @@ import { cached, CacheNS } from "../cache";
 import { pickLocalized, type Locale } from "@/lib/i18n/config";
 import type { SportDTO } from "@/lib/types";
 import { PUBLIC_EVENT_WHERE } from "./events";
+import { IN_PLAY_STATUSES } from "@/lib/status";
 
 export function listCategories(locale: Locale, opts: { includeInactive?: boolean } = {}): Promise<SportDTO[]> {
   return cached(CacheNS.categories, `list:${locale}:${opts.includeInactive ? 1 : 0}`, 60, async () => {
@@ -12,7 +13,7 @@ export function listCategories(locale: Locale, opts: { includeInactive?: boolean
       orderBy: [{ sortOrder: "asc" }, { slug: "asc" }],
     });
     const [live, upcoming] = await Promise.all([
-      prisma.event.groupBy({ by: ["sportId"], where: { ...PUBLIC_EVENT_WHERE, status: "LIVE" }, _count: { _all: true } }),
+      prisma.event.groupBy({ by: ["sportId"], where: { ...PUBLIC_EVENT_WHERE, status: { in: [...IN_PLAY_STATUSES] } }, _count: { _all: true } }),
       prisma.event.groupBy({ by: ["sportId"], where: { ...PUBLIC_EVENT_WHERE, status: "SCHEDULED", startsAt: { gte: new Date() } }, _count: { _all: true } }),
     ]);
     const liveMap = new Map(live.map((r) => [r.sportId, r._count._all]));

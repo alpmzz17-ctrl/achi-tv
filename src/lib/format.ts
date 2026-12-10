@@ -129,6 +129,32 @@ export function compactNumber(n: number, locale: Locale) {
   return new Intl.NumberFormat(LOCALE_LABELS[locale].intl, { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
+/**
+ * Picks a plural form from a dictionary value written as "one:view|other:views" (CLDR categories:
+ * zero, one, two, few, many, other). Values without ":" are returned as-is. Abbreviated thousands
+ * ("1,2 тыс.") take the counted-noun form ("many" when the language has one, else "other").
+ */
+export function pluralForm(n: number, locale: Locale, spec: string): string {
+  if (!spec.includes(":")) return spec;
+  const forms = Object.fromEntries(spec.split("|").map((p) => p.split(":") as [string, string]));
+  const category = n >= 1000 ? (forms.many ? "many" : "other") : new Intl.PluralRules(LOCALE_LABELS[locale].intl).select(n);
+  return forms[category] ?? forms.other ?? "";
+}
+
+/** "1,2 тыс. просмотров" / "3 views" — a compact count with a correctly inflected noun. */
+export function countLabel(n: number, locale: Locale, spec: string): string {
+  return `${compactNumber(n, locale)} ${pluralForm(n, locale, spec)}`;
+}
+
+/**
+ * Providers send rounds in English ("Round 14", "Regular Season - 14", "Matchday 14"). The page
+ * already shows a localized "Round" label, so only the number is kept; anything else ("Final") is shown as sent.
+ */
+export function roundNumber(round: string): string {
+  const m = round.trim().match(/^(?:round|matchday|regular season)\s*-?\s*(\d+)$/i);
+  return m ? m[1]! : round;
+}
+
 export function slugify(input: string): string {
   const map: Record<string, string> = { ı: "i", İ: "i", ş: "s", Ş: "s", ğ: "g", Ğ: "g", ç: "c", Ç: "c", ö: "o", Ö: "o", ü: "u", Ü: "u", "ʻ": "", "’": "", "'": "" };
   return input

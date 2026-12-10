@@ -13,15 +13,22 @@ import { hashPassword } from "../src/server/auth/password";
 import { PAGES } from "./seed-content";
 
 const SPORTS = [
-  { slug: "football", icon: "football", accent: "#2F7BFF", names: { uz: "Futbol", tr: "Futbol", en: "Football" } },
-  { slug: "ufc", icon: "mma", accent: "#E5484D", names: { uz: "UFC / MMA", tr: "UFC / MMA", en: "UFC / MMA" } },
-  { slug: "tennis", icon: "tennis", accent: "#C6F432", names: { uz: "Tennis", tr: "Tenis", en: "Tennis" } },
-  { slug: "basketball", icon: "basketball", accent: "#FF8A1F", names: { uz: "Basketbol", tr: "Basketbol", en: "Basketball" } },
-  { slug: "volleyball", icon: "volleyball", accent: "#FFD23F", names: { uz: "Voleybol", tr: "Voleybol", en: "Volleyball" } },
-  { slug: "boxing", icon: "boxing", accent: "#D6336C", names: { uz: "Boks", tr: "Boks", en: "Boxing" } },
-  { slug: "formula-1", icon: "motorsport", accent: "#F03E3E", names: { uz: "Formula 1", tr: "Formula 1", en: "Formula 1" } },
-  { slug: "other", icon: "trophy", accent: "#8A93A8", names: { uz: "Boshqa sportlar", tr: "Diğer sporlar", en: "Other sports" } },
+  { slug: "football", icon: "football", accent: "#2F7BFF", names: { uz: "Futbol", tr: "Futbol", en: "Football", ru: "Футбол" } },
+  { slug: "ufc", icon: "mma", accent: "#E5484D", names: { uz: "UFC / MMA", tr: "UFC / MMA", en: "UFC / MMA", ru: "UFC / MMA" } },
+  { slug: "tennis", icon: "tennis", accent: "#C6F432", names: { uz: "Tennis", tr: "Tenis", en: "Tennis", ru: "Теннис" } },
+  { slug: "basketball", icon: "basketball", accent: "#FF8A1F", names: { uz: "Basketbol", tr: "Basketbol", en: "Basketball", ru: "Баскетбол" } },
+  { slug: "volleyball", icon: "volleyball", accent: "#FFD23F", names: { uz: "Voleybol", tr: "Voleybol", en: "Volleyball", ru: "Волейбол" } },
+  { slug: "boxing", icon: "boxing", accent: "#D6336C", names: { uz: "Boks", tr: "Boks", en: "Boxing", ru: "Бокс" } },
+  { slug: "formula-1", icon: "motorsport", accent: "#F03E3E", names: { uz: "Formula 1", tr: "Formula 1", en: "Formula 1", ru: "Формула 1" } },
+  { slug: "other", icon: "trophy", accent: "#8A93A8", names: { uz: "Boshqa sportlar", tr: "Diğer sporlar", en: "Other sports", ru: "Другие виды спорта" } },
 ];
+
+/** Returns the stored localized JSON plus any locale keys it lacks, or null when nothing is missing. */
+function withMissingLocales(stored: unknown, defaults: Record<string, string | undefined>): Record<string, string> | null {
+  const current = stored && typeof stored === "object" ? (stored as Record<string, string>) : {};
+  const missing = Object.entries(defaults).filter(([k, v]) => v && !current[k]);
+  return missing.length ? { ...current, ...Object.fromEntries(missing) } as Record<string, string> : null;
+}
 
 async function seedReference() {
   for (const [name, def] of Object.entries(SYSTEM_ROLES)) {
@@ -32,14 +39,24 @@ async function seedReference() {
     });
   }
   for (const [i, s] of SPORTS.entries()) {
-    await prisma.sportCategory.upsert({
-      where: { slug: s.slug },
-      create: { slug: s.slug, icon: s.icon, accent: s.accent, names: s.names, sortOrder: (i + 1) * 10 },
-      update: {},
-    });
+    const existing = await prisma.sportCategory.findUnique({ where: { slug: s.slug } });
+    if (!existing) {
+      await prisma.sportCategory.create({ data: { slug: s.slug, icon: s.icon, accent: s.accent, names: s.names, sortOrder: (i + 1) * 10 } });
+    } else {
+      // add languages introduced later (e.g. ru) without overwriting names an admin edited
+      const names = withMissingLocales(existing.names, s.names);
+      if (names) await prisma.sportCategory.update({ where: { id: existing.id }, data: { names } });
+    }
   }
   for (const p of PAGES) {
-    await prisma.contentPage.upsert({ where: { slug: p.slug }, create: { slug: p.slug, title: p.title, body: p.body }, update: {} });
+    const existing = await prisma.contentPage.findUnique({ where: { slug: p.slug } });
+    if (!existing) {
+      await prisma.contentPage.create({ data: { slug: p.slug, title: p.title, body: p.body } });
+    } else {
+      const title = withMissingLocales(existing.title, p.title);
+      const body = withMissingLocales(existing.body, p.body);
+      if (title || body) await prisma.contentPage.update({ where: { id: existing.id }, data: { ...(title ? { title } : {}), ...(body ? { body } : {}) } });
+    }
   }
   const defaults: Record<string, unknown> = {
     "home.hero": { mode: "auto", eventId: null },

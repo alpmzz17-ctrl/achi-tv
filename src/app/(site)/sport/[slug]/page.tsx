@@ -7,6 +7,7 @@ import { ScheduleView, type ScheduleParams } from "@/components/event/schedule-v
 import { SportIcon } from "@/components/sport-icon";
 import { SectionHeader } from "@/components/ui/feedback";
 import { getI18n } from "@/server/i18n";
+import { pluralForm } from "@/lib/format";
 import { getCategory } from "@/server/services/categories";
 import { liveEvents } from "@/server/services/events";
 
@@ -39,9 +40,9 @@ export default async function SportPage({ params, searchParams }: { params: Prom
           <div>
             <h1 className="font-display text-3xl font-black tracking-tight text-white md:text-5xl">{sport.name}</h1>
             <p className="mt-2 flex gap-4 text-sm text-fg/75">
-              {sport.liveCount ? <span className="font-semibold text-live">{sport.liveCount} {t.status.LIVE}</span> : null}
+              {sport.liveCount ? <span className="font-semibold text-live">{sport.liveCount} {pluralForm(sport.liveCount, locale, t.common.liveCount)}</span> : null}
               <span>
-                {sport.upcomingCount ?? 0} {t.status.SCHEDULED.toLowerCase()}
+                {sport.upcomingCount ?? 0} {pluralForm(sport.upcomingCount ?? 0, locale, t.common.upcomingCount)}
               </span>
             </p>
           </div>

@@ -7,6 +7,7 @@ import { listAdminCategories } from "@/server/services/admin/catalog";
 import { isTelegramConfigured } from "@/server/env";
 import { prisma } from "@/server/db";
 import { pickLocalized } from "@/lib/i18n/config";
+import { OPEN_STATUSES } from "@/lib/status";
 
 export const metadata = { title: "Notifications" };
 
@@ -26,7 +27,7 @@ export default async function NotificationsPage() {
     deliveryOverview(),
     listAdminCategories(),
     prisma.event.findMany({
-      where: { deletedAt: null, isPublished: true, status: { in: ["SCHEDULED", "LIVE", "POSTPONED"] } },
+      where: { deletedAt: null, isPublished: true, status: { in: [...OPEN_STATUSES] } },
       select: { id: true, title: true },
       orderBy: { startsAt: "asc" },
       take: 100,

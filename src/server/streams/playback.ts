@@ -8,6 +8,7 @@ import type { PlaybackDTO } from "@/lib/types";
 import { getSetting } from "../services/settings";
 import { PUBLIC_EVENT_WHERE, validLicenseWhere } from "../services/events";
 import { adapterFor } from "./providers";
+import { isOngoing } from "@/lib/status";
 
 export function territoryAllowed(territories: string[], country: string | null) {
   if (!territories.length || territories.includes("WORLD")) return true;
@@ -42,7 +43,7 @@ export async function authorizePlayback(opts: { eventIdOrSlug: string; sourceId?
     },
   });
   if (!event) throw Errors.notFound("Event not found");
-  if (!preview && event.status !== "LIVE") throw new ApiError(409, "EVENT_NOT_LIVE", "The event is not live");
+  if (!preview && !isOngoing(event.status)) throw new ApiError(409, "EVENT_NOT_LIVE", "The event is not live");
 
   const requireAuth = await getSetting<boolean>("playback.requireAuth", false);
   if (requireAuth && !opts.user) throw Errors.unauthorized("Sign in to watch");

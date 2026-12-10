@@ -3,6 +3,7 @@ import { BannersEditor, FooterLinksEditor, HeroEditor, PagesEditor } from "@/com
 import { requirePagePermission } from "@/server/auth/current-user";
 import { listBanners, listPages, siteSettings } from "@/server/services/content";
 import { prisma } from "@/server/db";
+import { OPEN_STATUSES } from "@/lib/status";
 
 export const metadata = { title: "Content" };
 
@@ -19,7 +20,7 @@ export default async function ContentPage() {
     siteSettings(),
     listBanners(),
     listPages(),
-    prisma.event.findMany({ where: { deletedAt: null, isPublished: true, status: { in: ["SCHEDULED", "LIVE", "POSTPONED"] } }, select: { id: true, title: true }, orderBy: { startsAt: "asc" }, take: 100 }),
+    prisma.event.findMany({ where: { deletedAt: null, isPublished: true, status: { in: [...OPEN_STATUSES] } }, select: { id: true, title: true }, orderBy: { startsAt: "asc" }, take: 100 }),
   ]);
   type Editor<T extends (...a: never[]) => unknown> = Parameters<T>[0];
   return (

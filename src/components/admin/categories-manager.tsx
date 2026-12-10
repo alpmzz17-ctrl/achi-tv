@@ -9,7 +9,7 @@ import { SportIcon, SPORT_ICON_KEYS } from "@/components/sport-icon";
 import { api } from "@/lib/api-client";
 import { ConfirmButton, ImageField, Pill, useMutation } from "./kit";
 
-type Names = { uz: string; tr: string; en: string };
+type Names = { uz: string; tr: string; en: string; ru?: string };
 type Category = { id: string; slug: string; names: Names; icon: string; accent: string | null; imageId: string | null; imageUrl: string | null; sortOrder: number; isActive: boolean; counts: { events: number; competitions: number; teams: number; athletes: number } };
 
 export function CategoriesManager({ categories }: { categories: Category[] }) {
@@ -63,7 +63,7 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-white">
-                  {c.names.en} <span className="font-normal text-muted">· {c.names.uz} · {c.names.tr}</span>
+                  {c.names.en} <span className="font-normal text-muted">· {c.names.uz} · {c.names.tr}{c.names.ru ? ` · ${c.names.ru}` : ""}</span>
                 </p>
                 <p className="text-xs text-subtle">
                   /{c.slug} · {c.counts.events} events · {c.counts.competitions} competitions · {c.counts.teams} teams · {c.counts.athletes} athletes
@@ -92,7 +92,7 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
 
 function CategoryForm({ initial, children }: { initial?: Category; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  const blank = { slug: "", names: { uz: "", tr: "", en: "" }, icon: "trophy", accent: "#2f7bff", imageId: null as string | null, imageUrl: null as string | null, sortOrder: 0, isActive: true };
+  const blank = { slug: "", names: { uz: "", tr: "", en: "", ru: "" } as Names, icon: "trophy", accent: "#2f7bff", imageId: null as string | null, imageUrl: null as string | null, sortOrder: 0, isActive: true };
   const [v, setV] = useState(initial ? { ...initial, accent: initial.accent ?? "#2f7bff" } : blank);
   const { run, busy, errors } = useMutation();
   const save = async () => {
@@ -120,10 +120,10 @@ function CategoryForm({ initial, children }: { initial?: Category; children: Rea
           </>
         }
       >
-        <div className="grid gap-4 sm:grid-cols-3">
-          {(["uz", "tr", "en"] as const).map((l) => (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(["uz", "tr", "en", "ru"] as const).map((l) => (
             <Field key={l} label={`Name (${l})`} htmlFor={`cat-${l}`} error={errors[`names.${l}`]}>
-              <Input id={`cat-${l}`} value={v.names[l]} onChange={(e) => setV({ ...v, names: { ...v.names, [l]: e.target.value } })} />
+              <Input id={`cat-${l}`} value={v.names[l] ?? ""} onChange={(e) => setV({ ...v, names: { ...v.names, [l]: e.target.value } })} />
             </Field>
           ))}
           <Field label="Slug" htmlFor="cat-slug" error={errors.slug} hint="Used in /sport/…">
