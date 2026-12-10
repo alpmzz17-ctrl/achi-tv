@@ -110,15 +110,18 @@ export async function runTelegramDelivery(limit = 200, send: Sender = sendTelegr
 /** Retention policy: sessions, link tokens, old read notifications, view history and error logs. */
 export async function runCleanup(now = new Date()) {
   const days = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
-  const [sessions, tokens, notifications, views, errors] = await prisma.$transaction([
+  const [sessions, tokens, notifications, views, errors, syncRuns] = await prisma.$transaction([
     prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.telegramLinkToken.deleteMany({ where: { OR: [{ expiresAt: { lt: days(1) } }, { usedAt: { lt: days(1) } }] } }),
     prisma.notification.deleteMany({ where: { createdAt: { lt: days(180) }, telegramStatus: { not: "PENDING" } } }),
     prisma.viewHistory.deleteMany({ where: { startedAt: { lt: days(400) } } }),
     prisma.playbackError.deleteMany({ where: { createdAt: { lt: days(90) } } }),
+    prisma.dataSyncRun.deleteMany({ where: { startedAt: { lt: days(30) } } }),
   ]);
-  return { sessions: sessions.count, tokens: tokens.count, notifications: notifications.count, views: views.count, errors: errors.count };
+  return { sessions: sessions.count, tokens: tokens.count, notifications: notifications.count, views: views.count, errors: errors.count, syncRuns: syncRuns.count };
 }
+
+export { runDataSync } from "@/server/providers/data/sync";
 
 export async function runHealthChecks() {
   return { checked: await checkAllSources() };

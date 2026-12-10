@@ -39,6 +39,10 @@ enum StreamKind {
   HLS_PUBLIC // URL is not secret; served directly to the player
   HLS_SIGNED // URL is signed server-side with a short-lived token (CDN token auth)
   HLS_PROXY // manifests/segments are proxied through ACHİ TV; upstream URL never reaches the browser
+  MUX_SIGNED // Mux Video signed playback (RS256 JWT, playback policy "signed")
+  CLOUDFLARE_SIGNED // Cloudflare Stream signed URL (RS256 JWT with a signing key)
+  YOUTUBE // official rights-holder YouTube video / live stream, played through YouTube's embedded player
+  EMBED // licensed provider's own embeddable player (iframe), host must be allow-listed
 }
 
 enum StreamHealth {
@@ -207,6 +211,7 @@ model SportCategory {
   favorites     Favorite[]
   subscriptions NotificationSubscription[]
   announcements Announcement[]
+  feeds         DataFeed[]
 
   @@index([isActive, sortOrder])
 }
@@ -223,13 +228,19 @@ model Competition {
   logoId    String?
   logo      MediaAsset?   @relation("CompetitionLogo", fields: [logoId], references: [id], onDelete: SetNull)
   isActive  Boolean       @default(true)
+  /// Sports-data provider that created this row (e.g. "thesportsdb") and its id there
+  externalProvider String?
+  externalId       String?
+  externalLogoUrl  String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
   events        Event[]
   favorites     Favorite[]
   subscriptions NotificationSubscription[]
+  feeds         DataFeed[]
 
+  @@unique([externalProvider, externalId])
   @@index([sportId])
   @@index([name])
 }
@@ -244,6 +255,9 @@ model Team {
   sport     SportCategory @relation(fields: [sportId], references: [id], onDelete: Restrict)
   logoId    String?
   logo      MediaAsset?   @relation("TeamLogo", fields: [logoId], references: [id], onDelete: SetNull)
+  externalProvider String?
+  externalId       String?
+  externalLogoUrl  String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
@@ -251,6 +265,7 @@ model Team {
   favorites     Favorite[]
   subscriptions NotificationSubscription[]
 
+  @@unique([externalProvider, externalId])
   @@index([sportId])
   @@index([name])
 }
@@ -264,6 +279,9 @@ model Athlete {
   sport     SportCategory @relation(fields: [sportId], references: [id], onDelete: Restrict)
   photoId   String?
   photo     MediaAsset?   @relation("AthletePhoto", fields: [photoId], references: [id], onDelete: SetNull)
+  externalProvider String?
+  externalId       String?
+  externalLogoUrl  String?
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
@@ -271,6 +289,7 @@ model Athlete {
   favorites     Favorite[]
   subscriptions NotificationSubscription[]
 
+  @@unique([externalProvider, externalId])
   @@index([sportId])
   @@index([name])
 }
@@ -302,6 +321,14 @@ model Event {
   isFeatured    Boolean      @default(false)
   featuredOrder Int          @default(0)
   viewCount     Int          @default(0)
+  /// Live progress from the data provider, e.g. "67'", "HT", "Q3", "R2"
+  statusDetail  String?
+  /// Set when the event is imported/kept in sync by a sports-data feed
+  externalProvider String?
+  externalId       String?
+  dataFeedId       String?
+  dataFeed         DataFeed?  @relation(fields: [dataFeedId], references: [id], onDelete: SetNull)
+  lastSyncedAt     DateTime?
   createdById   String?
   updatedById   String?
   deletedAt     DateTime?
@@ -321,8 +348,67 @@ model Event {
   @@index([sportId, startsAt])
   @@index([competitionId])
   @@index([startsAt])
+  @@unique([externalProvider, externalId])
   @@index([deletedAt])
   @@index([isFeatured, featuredOrder])
+  @@index([dataFeedId])
+}
+
+// ─────────────────────────── Sports data ──────────────────────────
+
+/// One competition followed from a sports-data provider. The worker keeps its fixtures, statuses
+/// and scores in sync. Provider API keys live in environment variables, never in this table.
+model DataFeed {
+  id                  String       @id @default(cuid())
+  name                String
+  /// Provider adapter id: "thesportsdb" | "football-data" | "api-sports"
+  provider            String
+  /// Provider-side reference: league id / competition code (e.g. "4328", "PL", "football:39")
+  competitionRef      String
+  /// Optional season override (provider format); empty = current season
+  season              String?
+  sportId             String
+  sport               SportCategory @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  competitionId       String?
+  competition         Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+  isEnabled           Boolean      @default(true)
+  /// Imported events are published immediately when true; otherwise they wait for an editor
+  autoPublish         Boolean      @default(true)
+  syncIntervalMinutes Int          @default(60)
+  /// Faster refresh while one of the feed's events is live or about to start
+  liveIntervalMinutes Int          @default(5)
+  daysBack            Int          @default(2)
+  daysAhead           Int          @default(14)
+  lastSyncAt          DateTime?
+  lastSuccessAt       DateTime?
+  lastError           String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  events Event[]
+  runs   DataSyncRun[]
+
+  @@unique([provider, competitionRef, season])
+  @@index([isEnabled])
+}
+
+model DataSyncRun {
+  id         String    @id @default(cuid())
+  feedId     String
+  feed       DataFeed  @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  provider   String
+  trigger    String    @default("schedule")
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean   @default(false)
+  fetched    Int       @default(0)
+  created    Int       @default(0)
+  updated    Int       @default(0)
+  requests   Int       @default(0)
+  error      String?
+
+  @@index([feedId, startedAt])
+  @@index([provider, startedAt])
 }
 
 model EventParticipant {

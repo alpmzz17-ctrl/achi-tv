@@ -9,6 +9,7 @@ import { FavoriteButton, ShareButton } from "@/components/event/actions";
 import { HealthBadge, LiveBadge, StatusBadge } from "@/components/ui/badge";
 import { SectionHeader } from "@/components/ui/feedback";
 import { SportIcon } from "@/components/sport-icon";
+import { TgAutoRefresh } from "@/components/tg/tg-auto-refresh";
 import { sportArtwork } from "@/lib/sport-assets";
 import { getI18n } from "@/server/i18n";
 import { getCurrentUser } from "@/server/auth/current-user";
@@ -111,6 +112,7 @@ export default async function EventPage(props: Props) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 {event.status === "LIVE" ? <LiveBadge label={t.player.live} /> : <StatusBadge status={event.status} label={t.status[event.status]} />}
+                {event.status === "LIVE" && event.statusDetail ? <span className="font-display text-sm font-bold tabular-nums text-live">{event.statusDetail}</span> : null}
                 {event.status === "LIVE" ? (
                   <span className="inline-flex items-center gap-1 text-xs text-muted">
                     <Eye className="size-3.5" />
@@ -225,8 +227,14 @@ export default async function EventPage(props: Props) {
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
               {t.footer.licensed}
             </p>
+            {event.dataAttribution ? (
+              <p className="mt-2 text-xs text-subtle">
+                {t.common.dataSource}: {event.dataAttribution}
+              </p>
+            ) : null}
           </div>
         </aside>
+        {event.status === "LIVE" ? <TgAutoRefresh seconds={60} /> : null}
       </div>
 
       {related.length ? (

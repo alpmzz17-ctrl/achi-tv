@@ -12,10 +12,19 @@ export type HealthResult = { status: StreamHealth; httpStatus: number | null; la
 export async function probeSource(source: StreamSource, fetchImpl: typeof fetch = fetch): Promise<HealthResult> {
   const started = Date.now();
   try {
-    const url = adapterFor(source.kind).probeUrl(source);
+    const adapter = adapterFor(source.kind);
+    const url = adapter.probeUrl(source);
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "user-agent": "ACHI-TV-HealthCheck/1.0" } });
     const latencyMs = Date.now() - started;
-    if (!res.ok) return { status: "OFFLINE", httpStatus: res.status, latencyMs, error: `HTTP ${res.status}` };
+    if (!res.ok) {
+      // YouTube oEmbed: 401/403 = the owner disabled embedding; 404 = removed or private.
+      const hint = source.kind === "YOUTUBE" && (res.status === 401 || res.status === 403) ? " (embedding disabled by the channel)" : "";
+      return { status: "OFFLINE", httpStatus: res.status, latencyMs, error: `HTTP ${res.status}${hint}` };
+    }
+    if (adapter.probe === "http") {
+      await res.body?.cancel().catch(() => {});
+      return { status: latencyMs > DEGRADED_LATENCY_MS ? "DEGRADED" : "ONLINE", httpStatus: res.status, latencyMs, error: null };
+    }
     const text = (await res.text()).slice(0, 2048);
     if (!text.trimStart().startsWith("#EXTM3U")) return { status: "DEGRADED", httpStatus: res.status, latencyMs, error: "Response is not an HLS playlist" };
     return { status: latencyMs > DEGRADED_LATENCY_MS ? "DEGRADED" : "ONLINE", httpStatus: res.status, latencyMs, error: null };

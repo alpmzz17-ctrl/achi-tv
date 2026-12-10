@@ -32,6 +32,8 @@ export type EventCardDTO = {
   slug: string;
   title: string;
   status: EventStatus;
+  /** Live progress from the data provider ("67'", "HT", "Q3"), only while LIVE. */
+  statusDetail?: string | null;
   startsAt: string;
   endsAt: string | null;
   timezone: string;
@@ -57,12 +59,16 @@ export type EventDetailDTO = EventCardDTO & {
   venue: string | null;
   round: string | null;
   sources: SourceSummaryDTO[];
+  /** Credit line required by the sports-data provider that supplied this event, if any. */
+  dataAttribution?: string | null;
 };
 
 export type PlaybackDTO = {
   sourceId: string;
   label: string;
   providerName: string;
+  /** "hls": play `url` in the HLS player; "iframe": `url` is a licensed provider's embeddable player. */
+  player: "hls" | "iframe";
   url: string;
   expiresAt: string | null;
 };

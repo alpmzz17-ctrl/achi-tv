@@ -7,6 +7,7 @@ import type { Prisma, StreamSource } from "@/generated/prisma/client";
 import type { licenseInput, streamSourceInput } from "../../validation";
 import { maskUrl, upstreamUrl } from "../../streams/providers";
 import { checkSource } from "../../streams/health";
+import { cloudflareVideo, embedHostAllowed, loadPrivateKey, muxPlaybackId, youtubeEmbedUrl } from "../../streams/video-providers";
 import { audit } from "../audit";
 
 type Actor = { id: string; ip?: string | null };
@@ -84,9 +85,38 @@ export async function getSource(id: string) {
   };
 }
 
+/** Kind-specific checks so a misconfigured source is rejected when saved, not when a viewer presses play. */
+function validateKind(input: SourceInput, hasStoredSecret: boolean) {
+  const fail = (message: string, path = "url") => {
+    throw Errors.unprocessable(message, [{ path, message }]);
+  };
+  const needsKey = input.kind === "HLS_SIGNED" || input.kind === "MUX_SIGNED" || input.kind === "CLOUDFLARE_SIGNED";
+  if (needsKey && !input.signingSecret && !hasStoredSecret) fail("This source type needs a signing secret / key", "signingSecret");
+  if ((input.kind === "MUX_SIGNED" || input.kind === "CLOUDFLARE_SIGNED") && !input.signingOptions?.keyId) fail("Signing key id is required", "signingOptions.keyId");
+  if (input.signingSecret && (input.kind === "MUX_SIGNED" || input.kind === "CLOUDFLARE_SIGNED")) {
+    try {
+      loadPrivateKey(input.signingSecret);
+    } catch (err) {
+      fail((err as Error).message, "signingSecret");
+    }
+  }
+  if (!input.url) return;
+  try {
+    if (input.kind === "MUX_SIGNED") muxPlaybackId(input.url);
+    if (input.kind === "CLOUDFLARE_SIGNED") cloudflareVideo(input.url);
+    if (input.kind === "YOUTUBE") youtubeEmbedUrl(input.url);
+  } catch (err) {
+    fail((err as Error).message);
+  }
+  if (input.kind === "EMBED") {
+    if (!input.url.startsWith("https://")) fail("Embed URL must use https");
+    if (!embedHostAllowed(input.url)) fail(`Host ${new URL(input.url).hostname} is not in EMBED_ALLOWED_HOSTS — add the licensed provider's player host to that environment variable first`);
+  }
+}
+
 export async function createSource(input: SourceInput, actor: Actor) {
   if (!input.url) throw Errors.unprocessable("Stream URL is required", [{ path: "url", message: "required" }]);
-  if (input.kind === "HLS_SIGNED" && !input.signingSecret) throw Errors.unprocessable("Signed sources need a signing secret", [{ path: "signingSecret", message: "required" }]);
+  validateKind(input, false);
   const s = await prisma.streamSource.create({
     data: {
       name: input.name,
@@ -107,7 +137,7 @@ export async function createSource(input: SourceInput, actor: Actor) {
 export async function updateSource(id: string, input: SourceInput, actor: Actor) {
   const before = await prisma.streamSource.findUnique({ where: { id } });
   if (!before) throw Errors.notFound("Source not found");
-  if (input.kind === "HLS_SIGNED" && !input.signingSecret && !before.encryptedSecret) throw Errors.unprocessable("Signed sources need a signing secret");
+  validateKind({ ...input, url: input.url ?? (input.kind !== before.kind ? upstreamUrl(before) : undefined) }, Boolean(before.encryptedSecret));
   const s = await prisma.streamSource.update({
     where: { id },
     data: {

@@ -9,14 +9,39 @@ import { Modal } from "@/components/ui/overlay";
 import { api } from "@/lib/api-client";
 import { useMutation } from "./kit";
 
-type Kind = "HLS_PUBLIC" | "HLS_SIGNED" | "HLS_PROXY";
-export type SourceFormValue = { id?: string; name: string; providerName: string; kind: Kind; hasSigningSecret?: boolean; maskedUrl?: string; isEnabled: boolean; signingOptions?: { tokenParam?: string; expiresParam?: string; ttlSeconds?: number } | null };
+type Kind = "HLS_PUBLIC" | "HLS_SIGNED" | "HLS_PROXY" | "MUX_SIGNED" | "CLOUDFLARE_SIGNED" | "YOUTUBE" | "EMBED";
+export type SourceFormValue = {
+  id?: string;
+  name: string;
+  providerName: string;
+  kind: Kind;
+  hasSigningSecret?: boolean;
+  maskedUrl?: string;
+  isEnabled: boolean;
+  signingOptions?: { tokenParam?: string; expiresParam?: string; ttlSeconds?: number; keyId?: string } | null;
+};
 
 const KIND_HELP: Record<Kind, string> = {
   HLS_PUBLIC: "A public HLS URL from a licensed provider that requires no credentials.",
   HLS_SIGNED: "The provider issues short-lived HMAC-signed URLs. The signing secret stays on the server; viewers receive a URL that expires.",
   HLS_PROXY: "The provider requires server-side credentials (e.g. a token in the URL). ACHİ TV proxies the stream so the credential never reaches the browser.",
+  MUX_SIGNED: "Mux Video asset or live stream with a signed playback policy. Paste https://stream.mux.com/<playback-id>.m3u8, the signing key id and the base64 private key from Mux → Settings → Signing keys.",
+  CLOUDFLARE_SIGNED: "Cloudflare Stream video / live input that requires signed URLs. Paste the HLS manifest URL, the signing key id and the base64 PEM key returned by the Stream /keys API.",
+  YOUTUBE: "A video or live stream published by the rights holder on its official YouTube channel (watch, youtu.be, /live/… or /channel/UC… for the channel's current live stream). Played in YouTube's embedded player; the channel must allow embedding.",
+  EMBED: "The embeddable player of a licensed distributor (e.g. a betting-stream or OTT partner). The host must be listed in the EMBED_ALLOWED_HOSTS environment variable.",
 };
+
+const URL_LABEL: Record<Kind, { label: string; placeholder: string }> = {
+  HLS_PUBLIC: { label: "HLS playlist URL (.m3u8)", placeholder: "https://provider.example/live/master.m3u8" },
+  HLS_SIGNED: { label: "HLS playlist URL (.m3u8)", placeholder: "https://provider.example/live/master.m3u8" },
+  HLS_PROXY: { label: "HLS playlist URL (.m3u8)", placeholder: "https://provider.example/live/master.m3u8?token=…" },
+  MUX_SIGNED: { label: "Mux playback URL", placeholder: "https://stream.mux.com/<playback-id>.m3u8" },
+  CLOUDFLARE_SIGNED: { label: "Cloudflare Stream manifest URL", placeholder: "https://customer-<code>.cloudflarestream.com/<video-uid>/manifest/video.m3u8" },
+  YOUTUBE: { label: "Official YouTube video / live / channel URL", placeholder: "https://www.youtube.com/watch?v=…" },
+  EMBED: { label: "Licensed embeddable player URL", placeholder: "https://player.partner.example/embed/…" },
+};
+
+const NEEDS_SECRET: Kind[] = ["HLS_SIGNED", "MUX_SIGNED", "CLOUDFLARE_SIGNED"];
 
 /** Create / edit a stream source. The URL and secret are write-only: they are encrypted at rest and never shown again. */
 export function SourceFormButton({ initial, children }: { initial?: SourceFormValue; children: React.ReactNode }) {
@@ -36,6 +61,7 @@ export function SourceFormButton({ initial, children }: { initial?: SourceFormVa
       ...(url.trim() ? { url: url.trim() } : {}),
       ...(secret ? { signingSecret: secret } : {}),
       ...(v.kind === "HLS_SIGNED" ? { signingOptions: { tokenParam: v.signingOptions?.tokenParam || undefined, expiresParam: v.signingOptions?.expiresParam || undefined, ttlSeconds: v.signingOptions?.ttlSeconds || undefined } } : {}),
+      ...(v.kind === "MUX_SIGNED" || v.kind === "CLOUDFLARE_SIGNED" ? { signingOptions: { keyId: v.signingOptions?.keyId || undefined, ttlSeconds: v.signingOptions?.ttlSeconds || undefined } } : {}),
     };
     const r = await run(() => (v.id ? api(`/api/admin/streams/${v.id}`, { method: "PUT", json: body }) : api<{ id: string }>("/api/admin/streams", { method: "POST", json: body })), v.id ? "Source saved" : "Source created");
     if (r) {
@@ -81,16 +107,41 @@ export function SourceFormButton({ initial, children }: { initial?: SourceFormVa
               <option value="HLS_PUBLIC">Public HLS</option>
               <option value="HLS_SIGNED">Signed HLS (HMAC token)</option>
               <option value="HLS_PROXY">Server proxy (credentials stay server-side)</option>
+              <option value="MUX_SIGNED">Mux Video (signed playback)</option>
+              <option value="CLOUDFLARE_SIGNED">Cloudflare Stream (signed URL)</option>
+              <option value="YOUTUBE">Official YouTube channel (embedded player)</option>
+              <option value="EMBED">Licensed partner player (embed)</option>
             </Select>
           </Field>
-          <Field label="HLS playlist URL (.m3u8)" htmlFor="src-url" hint={v.id ? `Current: ${v.maskedUrl ?? "—"} · leave empty to keep it.` : "Stored encrypted. Never exposed to viewers."} error={errors.url}>
-            <Input id="src-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://provider.example/live/master.m3u8" autoComplete="off" />
+          <Field label={URL_LABEL[v.kind].label} htmlFor="src-url" hint={v.id ? `Current: ${v.maskedUrl ?? "—"} · leave empty to keep it.` : "Stored encrypted. Never exposed to viewers."} error={errors.url}>
+            <Input id="src-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={URL_LABEL[v.kind].placeholder} autoComplete="off" />
           </Field>
+          {NEEDS_SECRET.includes(v.kind) ? (
+            <Field
+              label={v.kind === "HLS_SIGNED" ? "Signing secret" : "Signing private key (base64 PEM)"}
+              htmlFor="src-secret"
+              hint={v.hasSigningSecret ? "A secret is stored. Enter a new one to rotate it." : "Provided by the stream provider. Write-only, encrypted at rest."}
+              error={errors.signingSecret}
+            >
+              {v.kind === "HLS_SIGNED" ? (
+                <Input id="src-secret" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password" />
+              ) : (
+                <Textarea id="src-secret" rows={3} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off" spellCheck={false} className="font-mono text-xs" />
+              )}
+            </Field>
+          ) : null}
+          {v.kind === "MUX_SIGNED" || v.kind === "CLOUDFLARE_SIGNED" ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Signing key id" htmlFor="src-kid" error={errors["signingOptions.keyId"]}>
+                <Input id="src-kid" value={v.signingOptions?.keyId ?? ""} onChange={(e) => setV({ ...v, signingOptions: { ...v.signingOptions, keyId: e.target.value } })} autoComplete="off" />
+              </Field>
+              <Field label="Token lifetime (seconds)" htmlFor="src-ttl2">
+                <Input id="src-ttl2" type="number" min={30} max={86400} value={v.signingOptions?.ttlSeconds ?? ""} onChange={(e) => setV({ ...v, signingOptions: { ...v.signingOptions, ttlSeconds: Number(e.target.value) || undefined } })} placeholder="21600" />
+              </Field>
+            </div>
+          ) : null}
           {v.kind === "HLS_SIGNED" ? (
             <>
-              <Field label="Signing secret" htmlFor="src-secret" hint={v.hasSigningSecret ? "A secret is stored. Enter a new one to rotate it." : "Provided by the stream provider. Write-only."} error={errors.signingSecret}>
-                <Input id="src-secret" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password" />
-              </Field>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Token param" htmlFor="src-tp">
                   <Input id="src-tp" value={v.signingOptions?.tokenParam ?? ""} onChange={(e) => setV({ ...v, signingOptions: { ...v.signingOptions, tokenParam: e.target.value } })} placeholder="token" />

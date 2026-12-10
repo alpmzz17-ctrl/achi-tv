@@ -21,6 +21,8 @@ export const PERMISSIONS = [
   "audit:read",
   "takedown:manage",
   "settings:write",
+  "providers:read",
+  "providers:write",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -29,7 +31,7 @@ export const SYSTEM_ROLES: Record<string, { label: string; permissions: string[]
   USER: { label: "User", permissions: [] },
   EDITOR: {
     label: "Editor",
-    permissions: ["admin:access", "events:read", "events:write", "events:publish", "catalog:write", "streams:read", "media:upload", "content:write", "analytics:read"],
+    permissions: ["admin:access", "events:read", "events:write", "events:publish", "catalog:write", "streams:read", "media:upload", "content:write", "analytics:read", "providers:read"],
   },
   ADMIN: {
     label: "Administrator",
@@ -51,6 +53,8 @@ export const SYSTEM_ROLES: Record<string, { label: string; permissions: string[]
       "audit:read",
       "takedown:manage",
       "settings:write",
+      "providers:read",
+      "providers:write",
     ],
   },
   SUPER_ADMIN: { label: "Super administrator", permissions: ["*"] },

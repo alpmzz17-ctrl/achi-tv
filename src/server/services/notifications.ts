@@ -97,13 +97,13 @@ function preferenceFilter(type: NotificationType): Prisma.UserWhereInput {
   return { OR: [{ preference: null }, { preference: { [field]: true } }] };
 }
 
-async function interestedUserIds(event: { id: string; sportId: string; competitionId: string | null; teamIds: string[]; athleteIds: string[] }, scope: "event" | "broad" | "followers") {
+async function interestedUserIds(event: { id: string; sportId: string | null; competitionId: string | null; teamIds: string[]; athleteIds: string[] }, scope: "event" | "broad" | "followers") {
   const eventLevel: Prisma.NotificationSubscriptionWhereInput[] = scope === "followers" ? [] : [{ eventId: event.id }];
   const followLevel: Prisma.NotificationSubscriptionWhereInput[] =
     scope === "event"
       ? []
       : [
-          { sportId: event.sportId },
+          ...(event.sportId ? [{ sportId: event.sportId }] : []),
           ...(event.competitionId ? [{ competitionId: event.competitionId }] : []),
           ...(event.teamIds.length ? [{ teamId: { in: event.teamIds } }] : []),
           ...(event.athleteIds.length ? [{ athleteId: { in: event.athleteIds } }] : []),
@@ -154,17 +154,20 @@ export type EventNotice = "PUBLISHED" | "STARTING_SOON" | "LIVE" | "STATUS_CHANG
 export async function notifyEvent(eventId: string, notice: EventNotice): Promise<number> {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    include: { participants: { select: { teamId: true, athleteId: true } } },
+    include: { participants: { select: { teamId: true, athleteId: true } }, _count: { select: { streams: true } } },
   });
   if (!event || !event.isPublished || event.deletedAt) return 0;
 
   const type: NotificationType =
     notice === "PUBLISHED" ? "EVENT_PUBLISHED" : notice === "STARTING_SOON" ? "EVENT_STARTING_SOON" : notice === "LIVE" ? "EVENT_LIVE" : "EVENT_STATUS_CHANGED";
   const scope = notice === "PUBLISHED" ? "followers" : notice === "LIVE" ? "broad" : "event";
+  // Events imported from a sports-data feed without a broadcast are numerous: people who follow a
+  // whole sport are only notified about events that can actually be watched on ACHİ TV.
+  const sportWide = !event.externalProvider || event._count.streams > 0;
   const userIds = await interestedUserIds(
     {
       id: event.id,
-      sportId: event.sportId,
+      sportId: sportWide ? event.sportId : null,
       competitionId: event.competitionId,
       teamIds: event.participants.map((p) => p.teamId).filter((x): x is string => Boolean(x)),
       athleteIds: event.participants.map((p) => p.athleteId).filter((x): x is string => Boolean(x)),

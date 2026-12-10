@@ -18,7 +18,7 @@ export default async function StreamsPage() {
     <>
       <AdminHeader
         title="Stream sources"
-        description="Licensed HLS sources. URLs and secrets are encrypted at rest and never sent to viewers; health is checked by the worker."
+        description="Licensed video sources: HLS, Mux, Cloudflare Stream, official YouTube channels and allow-listed partner players. URLs and secrets are encrypted at rest and never sent to viewers; health is checked by the worker."
         actions={canWrite ? <SourceFormButton>New source</SourceFormButton> : null}
       />
       <Table head={["Source", "Type", "Host", "License", "Health", "Events", "Enabled"]} empty="No stream sources yet.">
@@ -31,7 +31,7 @@ export default async function StreamsPage() {
               <p className="text-xs text-muted">{s.providerName}</p>
             </Td>
             <Td>
-              <Pill>{s.kind.replace("HLS_", "").toLowerCase()}</Pill>
+              <Pill>{s.kind.replace("HLS_", "").replace("_", " ").toLowerCase()}</Pill>
             </Td>
             <Td className="font-mono text-xs text-muted">{s.host}</Td>
             <Td>{s.licensed ? <Pill tone="success">valid</Pill> : <Pill tone="danger">none</Pill>}</Td>

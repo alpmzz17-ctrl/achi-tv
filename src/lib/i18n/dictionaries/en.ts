@@ -47,6 +47,8 @@ const en = {
     pickDate: "Pick a date",
     vs: "vs",
     startsIn: "Starts in",
+    noBroadcast: "Live score",
+    dataSource: "Data source",
     startedAt: "Started at",
     localTime: "Your local time",
     timezone: "Time zone",

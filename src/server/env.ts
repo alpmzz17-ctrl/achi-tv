@@ -37,6 +37,19 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: optionalString,
   S3_PUBLIC_URL: optionalString,
   S3_FORCE_PATH_STYLE: bool,
+  // Sports-data providers (server-side only; never exposed to the browser)
+  THESPORTSDB_API_KEY: optionalString,
+  FOOTBALL_DATA_API_KEY: optionalString,
+  API_SPORTS_KEY: optionalString,
+  DATA_SYNC_ENABLED: z
+    .string()
+    .optional()
+    .transform((v) => v !== "false" && v !== "0"),
+  // Hosts of licensed providers' embeddable players (EMBED sources), comma separated
+  EMBED_ALLOWED_HOSTS: z
+    .string()
+    .optional()
+    .transform((v) => (v ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean)),
   WORKER_INTERVAL_SECONDS: z.coerce.number().int().min(5).default(30),
   STREAM_HEALTH_INTERVAL_SECONDS: z.coerce.number().int().min(30).default(120),
 });

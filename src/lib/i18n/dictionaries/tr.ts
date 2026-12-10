@@ -49,6 +49,8 @@ const tr: Dictionary = {
     pickDate: "Tarih seç",
     vs: "vs",
     startsIn: "Başlamasına",
+    noBroadcast: "Canlı skor",
+    dataSource: "Veri kaynağı",
     startedAt: "Başlama saati",
     localTime: "Yerel saatiniz",
     timezone: "Saat dilimi",

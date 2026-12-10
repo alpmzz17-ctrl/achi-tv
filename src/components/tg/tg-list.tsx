@@ -15,6 +15,9 @@ export function TgEventList({ events }: { events: EventCardDTO[] }) {
     <ul className="space-y-2.5">
       {events.map((e) => {
         const live = e.status === "LIVE";
+        const home = e.participants.find((p) => p.side === "HOME");
+        const away = e.participants.find((p) => p.side === "AWAY");
+        const score = (live || e.status === "FINISHED") && home?.score != null && away?.score != null ? `${home.score}:${away.score}` : null;
         return (
           <li key={e.id} className="relative flex items-center gap-3 rounded-[var(--radius-lg)] border border-line bg-ink-850 p-2.5">
             <Link href={`/tg/events/${e.slug}`} className="absolute inset-0 z-10" aria-label={e.title} />
@@ -26,7 +29,8 @@ export function TgEventList({ events }: { events: EventCardDTO[] }) {
               <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted">{e.competition?.name ?? e.sport.name}</p>
               <p className="line-clamp-2 text-sm font-bold leading-snug text-white">{e.title}</p>
               <p className="mt-0.5 text-xs text-muted">
-                {live ? t.status.LIVE : <EventTime iso={e.startsAt} />}
+                {score ? <span className="mr-1.5 font-display font-bold tabular-nums text-white">{score}</span> : null}
+                {live ? (e.statusDetail ? `${t.status.LIVE} · ${e.statusDetail}` : t.status.LIVE) : <EventTime iso={e.startsAt} />}
                 {e.status === "SCHEDULED" ? (
                   <>
                     {" · "}
@@ -36,7 +40,7 @@ export function TgEventList({ events }: { events: EventCardDTO[] }) {
               </p>
             </div>
             <div className="relative z-20 shrink-0">
-              {live ? (
+              {live && e.hasStream ? (
                 <Link href={`/tg/events/${e.slug}`} className="flex size-9 items-center justify-center rounded-full bg-live text-white" aria-label={t.common.watch}>
                   <Play className="ml-0.5 size-4 fill-current" />
                 </Link>

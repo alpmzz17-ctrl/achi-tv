@@ -12,6 +12,7 @@ scraping, DRM circumvention or embedding of unauthorized streams.
 - Architecture, data model, security: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Deployment (Render, Docker, Nginx): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - Backups and restore: [docs/BACKUP.md](docs/BACKUP.md)
+- Sports-data and video providers (comparison, pricing, credentials, licences): [docs/PROVIDERS.md](docs/PROVIDERS.md)
 - REST API: [docs/API.md](docs/API.md) — live OpenAPI at `/api-docs`
 - Visual asset sources and licenses: [ASSETS.md](ASSETS.md)
 
@@ -81,7 +82,7 @@ Secrets are read only on the server; nothing secret uses a `NEXT_PUBLIC_` variab
      `TELEGRAM_WEBHOOK_SECRET`. On start the web app registers `APP_URL/api/telegram/webhook`, the
      command list and the Mini App menu button. Telegram's requests are verified with the secret token.
    - **polling** (local/self-hosted): `TELEGRAM_BOT_MODE=polling` and run exactly one `npm run bot`.
-4. Commands: `/start /live /today /football /ufc /tennis /schedule /favorites /help`.
+4. Commands: `/start /live /scores /today /football /ufc /tennis /basketball /f1 /schedule /favorites /help`.
 
 ### 4. Set up the Telegram Mini App
 In @BotFather: `/mybots` → your bot → *Bot Settings* → *Configure Mini App* → URL `APP_URL/tg`
@@ -90,9 +91,17 @@ Telegram's `initData` to `/api/auth/telegram`; the server verifies the HMAC sign
 token and rejects stale data — client-supplied identity is never trusted.
 For the website "Log in with Telegram" button, also run `/setdomain` in @BotFather with your domain.
 
-### 5. Add a licensed stream source
+### 5. Import international fixtures and live scores
+Admin → **Data feeds** → *Follow a competition*: pick a provider (TheSportsDB, football-data.org,
+API-SPORTS), a preset (Champions League, Premier League, La Liga, Bundesliga, Serie A, Ligue 1, World Cup,
+UFC, ATP, WTA, NBA, EuroLeague, F1…) and save. The worker imports fixtures, teams, crests and scores and
+refreshes live matches every few minutes within each provider's quota. Imported events without a licensed
+stream show scores only. Keys and plans: [docs/PROVIDERS.md](docs/PROVIDERS.md).
+
+### 5b. Add a licensed stream source
 Admin → **Streams** → *New source*: provider name, kind (`HLS_PUBLIC`, `HLS_SIGNED` with a signing
-secret, `HLS_PROXY`), the upstream URL (stored encrypted, write-only). Then add a **license**: licensor,
+secret, `HLS_PROXY`, `MUX_SIGNED`, `CLOUDFLARE_SIGNED`, `YOUTUBE` for official channels, `EMBED` for
+licensed partner players), the upstream URL (stored encrypted, write-only). Then add a **license**: licensor,
 reference, territories (ISO country codes or `WORLD`), validity dates and document link. Sources without
 a valid license are never played. Use *Check health* to probe the source.
 
@@ -117,7 +126,7 @@ Admin → **Takedowns** with status tracking and an audit trail.
 ### 9. Run the tests
 ```bash
 npm run db:dev                     # integration tests use the separate achi_tv_test database
-npm test                           # 127 unit + component + API integration tests
+npm test                           # 156 unit + component + API integration tests
 npm run test:e2e                   # Playwright (starts/reuses the dev server)
 E2E_BASE_URL=https://your-app.onrender.com npx playwright test tests/e2e/public.spec.ts
 ```
@@ -145,7 +154,8 @@ E2E_BASE_URL=https://your-app.onrender.com npx playwright test tests/e2e/public.
 - **Object storage for uploads in production** — set `STORAGE_DRIVER=s3` with any S3-compatible bucket
   (Cloudflare R2, AWS S3, Backblaze B2). Hosts with an ephemeral filesystem (Render without a disk)
   lose locally stored uploads on every deploy.
-- **Licensed streams** — provider URLs and licenses from your rights holders.
+- **Licensed streams** — provider URLs and licenses from your rights holders (see docs/PROVIDERS.md).
+- **Sports data keys** — `FOOTBALL_DATA_API_KEY`, `API_SPORTS_KEY`, optional TheSportsDB premium.
 - **Geo-restriction** — set `GEO_COUNTRY_HEADER` to a header your CDN provides (e.g. `cf-ipcountry`).
 - **Redis** — optional; enables shared cache and rate limits across several web instances.
 - **Official logo** — the current brand mark is a temporary typographic treatment (see ASSETS.md).

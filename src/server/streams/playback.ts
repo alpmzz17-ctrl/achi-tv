@@ -57,11 +57,20 @@ export async function authorizePlayback(opts: { eventIdOrSlug: string; sourceId?
     : (candidates.find((s) => s.source.health !== "OFFLINE") ?? candidates[0]);
   if (!chosen) throw Errors.notFound("Source not available for this event");
 
-  const { url, expiresAt } = adapterFor(chosen.source.kind).playbackUrl(chosen.source, { eventId: event.id, userId: opts.user?.id });
+  const adapter = adapterFor(chosen.source.kind);
+  let url: string;
+  let expiresAt: Date | null;
+  try {
+    ({ url, expiresAt } = adapter.playbackUrl(chosen.source, { eventId: event.id, userId: opts.user?.id }));
+  } catch {
+    // misconfigured source (bad key, host no longer allow-listed …): never leak details to viewers
+    throw new ApiError(409, "SOURCE_MISCONFIGURED", "This source is temporarily unavailable");
+  }
   return {
     sourceId: chosen.id,
     label: chosen.label ?? chosen.source.name,
     providerName: chosen.source.providerName,
+    player: adapter.player,
     url,
     expiresAt: expiresAt?.toISOString() ?? null,
   };

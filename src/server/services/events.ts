@@ -5,6 +5,7 @@ import { pickLocalized, type Locale } from "@/lib/i18n/config";
 import { addDays, dayKey, startOfDayInTz } from "@/lib/format";
 import type { EventCardDTO, EventDetailDTO, EventStatus, ParticipantDTO, SourceSummaryDTO } from "@/lib/types";
 import { getSetting } from "./settings";
+import { dataProvider } from "../providers/data/registry";
 
 /** Public visibility: published and not archived. */
 export const PUBLIC_EVENT_WHERE = { isPublished: true, deletedAt: null } satisfies Prisma.EventWhereInput;
@@ -38,7 +39,7 @@ export function toParticipantDTO(p: EventWithCard["participants"][number]): Part
     side: p.side,
     name: p.team?.name ?? p.athlete?.name ?? p.displayName ?? "—",
     shortName: p.team?.shortName ?? null,
-    logoUrl: p.team?.logo?.url ?? p.athlete?.photo?.url ?? null,
+    logoUrl: p.team?.logo?.url ?? p.team?.externalLogoUrl ?? p.athlete?.photo?.url ?? p.athlete?.externalLogoUrl ?? null,
     score: p.score,
     teamId: p.teamId,
     athleteId: p.athleteId,
@@ -52,6 +53,7 @@ export function toEventCard(e: EventWithCard, locale: Locale): EventCardDTO {
     slug: e.slug,
     title: e.title,
     status: e.status as EventStatus,
+    statusDetail: e.status === "LIVE" ? e.statusDetail : null,
     startsAt: e.startsAt.toISOString(),
     endsAt: e.endsAt?.toISOString() ?? null,
     timezone: e.timezone,
@@ -199,7 +201,7 @@ export async function getEventDetail(idOrSlug: string, locale: Locale, opts: { i
       priority: s.priority,
       health: s.source.health,
     }));
-  return { ...card, description: e.description, venue: e.venue, round: e.round, sources };
+  return { ...card, description: e.description, venue: e.venue, round: e.round, sources, dataAttribution: e.externalProvider ? (dataProvider(e.externalProvider)?.info.attribution ?? null) : null };
 }
 
 export async function relatedEvents(event: { id: string; sport: { id: string }; competition: { id: string } | null }, locale: Locale, limit = 6) {

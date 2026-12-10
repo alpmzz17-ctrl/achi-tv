@@ -33,6 +33,13 @@ Health check: `/api/health` (reports database, Redis, Telegram configuration and
 | `TELEGRAM_BOT_USERNAME` | bot username without `@` |
 | `BOOTSTRAP_ADMIN_TELEGRAM_IDS` | your numeric Telegram user id (comma-separate several) |
 | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | optional email super admin (password ≥ 12 chars) |
+| `FOOTBALL_DATA_API_KEY` | optional — free football-data.org key (UCL, top-5 leagues, World Cup) |
+| `API_SPORTS_KEY` | optional — API-SPORTS key (football, NBA/EuroLeague, MMA; free 100 requests/day) |
+| `THESPORTSDB_API_KEY` | optional — TheSportsDB premium key; empty uses the free public key |
+| `EMBED_ALLOWED_HOSTS` | optional — hosts of licensed partner players for `EMBED` sources |
+
+Provider keys are server-only and can be added later (Environment → Save → redeploy). Details,
+pricing and licensing: [PROVIDERS.md](PROVIDERS.md). `DATA_SYNC_ENABLED=false` pauses all imports.
 
 ### Connecting the Telegram bot token later
 1. Render → `achi-tv` service → **Environment** → set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME`

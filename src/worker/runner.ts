@@ -1,7 +1,7 @@
 import pg from "pg";
 import { env } from "@/server/env";
 import { logger } from "@/server/logger";
-import { runAutoStatus, runCleanup, runHealthChecks, runScheduledAnnouncements, runStartingSoon, runTelegramDelivery } from "./jobs";
+import { runAutoStatus, runCleanup, runDataSync, runHealthChecks, runScheduledAnnouncements, runStartingSoon, runTelegramDelivery } from "./jobs";
 
 const LOCK_KEY = 772_031_337; // shared by every worker instance (standalone or embedded in the web app)
 
@@ -48,6 +48,7 @@ export async function startWorkerLoop(): Promise<() => Promise<void>> {
       const { rows } = await lockClient.query<{ locked: boolean }>("SELECT pg_try_advisory_lock($1) AS locked", [LOCK_KEY]);
       if (rows[0]?.locked) {
         const now = new Date();
+        await timed("dataSync", () => runDataSync(now));
         await timed("autoStatus", () => runAutoStatus(now));
         await timed("startingSoon", () => runStartingSoon(now));
         await timed("announcements", () => runScheduledAnnouncements(now));

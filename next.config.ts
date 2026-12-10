@@ -3,6 +3,19 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
+ * Frames: Telegram Login Widget, YouTube's privacy-enhanced embedded player (official rights-holder
+ * channels) and the embeddable players of licensed distributors listed in EMBED_ALLOWED_HOSTS.
+ */
+function frameSources() {
+  const hosts = (process.env.EMBED_ALLOWED_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter((h) => /^(\*\.)?[a-z0-9.-]+\.[a-z]{2,}$/.test(h))
+    .map((h) => `https://${h}`);
+  return ["https://oauth.telegram.org", "https://www.youtube-nocookie.com", ...hosts].join(" ");
+}
+
+/**
  * Content-Security-Policy.
  * - telegram.org: Mini App SDK + Login Widget script; oauth.telegram.org: Login Widget iframe.
  * - media/connect `https:`: authorized HLS sources live on admin-configured provider hosts.
@@ -17,7 +30,7 @@ function csp(frameAncestors: string) {
     "font-src 'self' data:",
     "media-src 'self' blob: https:",
     `connect-src 'self' https:${isDev ? " ws: http://localhost:*" : ""}`,
-    "frame-src https://oauth.telegram.org",
+    `frame-src ${frameSources()}`,
     `frame-ancestors ${frameAncestors}`,
     "base-uri 'self'",
     "form-action 'self'",
@@ -36,6 +49,11 @@ function imageRemotePatterns() {
   const patterns: NonNullable<NonNullable<NextConfig["images"]>["remotePatterns"]> = [
     { protocol: "https", hostname: "t.me" },
     { protocol: "https", hostname: "*.telegram.org" },
+    // Team crests / league badges delivered by the sports-data providers
+    { protocol: "https", hostname: "r2.thesportsdb.com" },
+    { protocol: "https", hostname: "www.thesportsdb.com" },
+    { protocol: "https", hostname: "crests.football-data.org" },
+    { protocol: "https", hostname: "media.api-sports.io" },
   ];
   const publicUrl = process.env.S3_PUBLIC_URL;
   if (publicUrl) {

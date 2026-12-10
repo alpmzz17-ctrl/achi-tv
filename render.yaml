@@ -64,6 +64,17 @@ services:
         sync: false
       - key: BOOTSTRAP_ADMIN_PASSWORD # optional, at least 12 characters
         sync: false
+      # Sports data providers (docs/PROVIDERS.md). All optional: without keys TheSportsDB's free
+      # public key is used (next/previous fixture per league only). Never exposed to the browser.
+      - key: FOOTBALL_DATA_API_KEY # free key from football-data.org/client/register
+        sync: false
+      - key: API_SPORTS_KEY # free key (100 req/day) from dashboard.api-football.com
+        sync: false
+      - key: THESPORTSDB_API_KEY # premium key from thesportsdb.com (Patreon); empty = free key "123"
+        sync: false
+      # Extra hosts allowed for EMBED stream sources (licensed partner players), comma separated.
+      - key: EMBED_ALLOWED_HOSTS
+        sync: false
 
 # The database is external (DATABASE_URL above) because a Render workspace allows one free
 # PostgreSQL instance. To use Render Postgres instead, add:

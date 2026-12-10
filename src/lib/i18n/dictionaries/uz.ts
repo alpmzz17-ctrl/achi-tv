@@ -49,6 +49,8 @@ const uz: Dictionary = {
     pickDate: "Sanani tanlang",
     vs: "—",
     startsIn: "Boshlanishiga",
+    noBroadcast: "Jonli hisob",
+    dataSource: "Maʼlumot manbasi",
     startedAt: "Boshlangan vaqt",
     localTime: "Mahalliy vaqtingiz",
     timezone: "Vaqt mintaqasi",

@@ -9,7 +9,7 @@ import { api, ApiClientError } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import type { PlaybackDTO, SourceSummaryDTO } from "@/lib/types";
 
-type State = "idle" | "loading" | "playing" | "paused" | "error" | "unavailable" | "auth";
+type State = "idle" | "loading" | "playing" | "paused" | "error" | "unavailable" | "auth" | "embed";
 
 /**
  * HLS player. Asks the server for a short-lived authorized URL for the chosen source, plays it
@@ -72,6 +72,17 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
         if (err instanceof ApiClientError && err.status === 401) return setState("auth");
         setMessage(err instanceof ApiClientError ? err.message : null);
         return setState("unavailable");
+      }
+
+      // Licensed provider's own player (official YouTube channel, distributor embed).
+      if (pb.player === "iframe") {
+        video.removeAttribute("src");
+        setState("embed");
+        if (!viewSent.current) {
+          viewSent.current = true;
+          void api(`/api/events/${eventId}/view`, { method: "POST", json: { sourceId: id } }).catch(() => {});
+        }
+        return;
       }
 
       const onFatal = (code: string, detail?: string) => {
@@ -169,7 +180,7 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
   };
 
   const current = sources.find((s) => s.id === sourceId);
-  const overlay = state !== "playing" && state !== "paused";
+  const overlay = state !== "playing" && state !== "paused" && state !== "embed";
 
   return (
     <div className="space-y-3">
@@ -189,6 +200,18 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
           onClick={togglePlay}
           aria-label={current?.label}
         />
+
+        {state === "embed" && playback?.player === "iframe" ? (
+          <iframe
+            key={playback.url}
+            src={playback.url}
+            title={current?.label ?? playback.providerName}
+            className="absolute inset-0 h-full w-full border-0"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        ) : null}
 
         {overlay ? (
           <div className="absolute inset-0 flex items-center justify-center">

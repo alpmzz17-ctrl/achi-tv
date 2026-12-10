@@ -150,15 +150,36 @@ export const streamSourceInput = z
   .object({
     name: z.string().trim().min(2).max(120),
     providerName: z.string().trim().min(2).max(120),
-    kind: z.enum(["HLS_PUBLIC", "HLS_SIGNED", "HLS_PROXY"]),
+    kind: z.enum(["HLS_PUBLIC", "HLS_SIGNED", "HLS_PROXY", "MUX_SIGNED", "CLOUDFLARE_SIGNED", "YOUTUBE", "EMBED"]),
     url: httpUrl.optional(),
-    signingSecret: z.string().min(8).max(500).optional(),
+    // HMAC secrets are short; Mux / Cloudflare RSA private keys (base64 PEM) are a few KB
+    signingSecret: z.string().min(8).max(8000).optional(),
     signingOptions: z
-      .object({ tokenParam: z.string().max(40).optional(), expiresParam: z.string().max(40).optional(), ttlSeconds: z.number().int().min(30).max(86_400).optional() })
+      .object({
+        tokenParam: z.string().max(40).optional(),
+        expiresParam: z.string().max(40).optional(),
+        ttlSeconds: z.number().int().min(30).max(86_400).optional(),
+        keyId: z.string().trim().max(120).optional(),
+      })
       .optional(),
     isEnabled: z.boolean().default(true),
   });
 // create-time requirements (url, signing secret for HLS_SIGNED) are enforced in the stream service
+
+export const dataFeedInput = z.object({
+  name: z.string().trim().min(2).max(120),
+  provider: z.enum(["thesportsdb", "football-data", "api-sports"]),
+  competitionRef: z.string().trim().min(1).max(60).regex(/^[A-Za-z0-9 _:.*-]+$/, "letters, digits and _ : . - * only"),
+  season: z.string().trim().max(20).regex(/^[0-9-]*$/, "e.g. 2026 or 2026-2027").nullable().optional(),
+  sportId: z.string().min(1),
+  competitionId: optionalId,
+  isEnabled: z.boolean().default(true),
+  autoPublish: z.boolean().default(true),
+  syncIntervalMinutes: z.number().int().min(1).max(24 * 60).default(60),
+  liveIntervalMinutes: z.number().int().min(1).max(240).default(5),
+  daysBack: z.number().int().min(0).max(30).default(2),
+  daysAhead: z.number().int().min(0).max(60).default(14),
+});
 
 export const licenseInput = z.object({
   licensor: z.string().trim().min(2).max(200),

@@ -12,7 +12,7 @@ const texts = {
     notifications: "Notifications",
     language: "Language",
     help:
-      "<b>ACHİ TV bot</b>\n\n/live — events streaming now\n/today — today's schedule\n/schedule — upcoming events\n/football, /ufc, /tennis — by sport\n/favorites — your saved events\n/notifications — reminder settings\n/language — change language\n/help — this message",
+      "<b>ACHİ TV bot</b>\n\n/live — events live now\n/scores — live scores and today's results\n/today — today's schedule\n/schedule — upcoming events\n/football, /ufc, /tennis, /basketball, /f1 — by sport\n/favorites — your saved events\n/notifications — reminder settings\n/language — change language\n/help — this message",
     noLive: "No events are live right now. Try /schedule.",
     noEvents: "No published events for this selection yet.",
     noFavorites: "You have no saved events. Open an event and press “Save”.",
@@ -48,6 +48,11 @@ const texts = {
     notFound: "Event not found.",
     unavailable: "Unavailable",
     more: "Open the app for the full schedule.",
+    scores: "Scores",
+    scoresHeader: "<b>Live scores</b>",
+    resultsHeader: "<b>Today's results</b>",
+    noScores: "No live matches or results today yet.",
+    scoreOnly: "score only",
   },
   uz: {
     welcome: (name: string) =>
@@ -60,7 +65,7 @@ const texts = {
     notifications: "Bildirishnomalar",
     language: "Til",
     help:
-      "<b>ACHİ TV bot</b>\n\n/live — hozir efirdagi oʻyinlar\n/today — bugungi jadval\n/schedule — yaqinlashayotgan oʻyinlar\n/football, /ufc, /tennis — sport turi boʻyicha\n/favorites — saqlangan oʻyinlar\n/notifications — eslatma sozlamalari\n/language — tilni oʻzgartirish\n/help — yordam",
+      "<b>ACHİ TV bot</b>\n\n/live — hozir efirdagi oʻyinlar\n/scores — jonli hisoblar va bugungi natijalar\n/today — bugungi jadval\n/schedule — yaqinlashayotgan oʻyinlar\n/football, /ufc, /tennis, /basketball, /f1 — sport turi boʻyicha\n/favorites — saqlangan oʻyinlar\n/notifications — eslatma sozlamalari\n/language — tilni oʻzgartirish\n/help — yordam",
     noLive: "Hozir jonli efir yoʻq. /schedule ni koʻring.",
     noEvents: "Bu tanlov boʻyicha hali oʻyinlar eʼlon qilinmagan.",
     noFavorites: "Saqlangan oʻyinlar yoʻq. Oʻyinni oching va “Saqlash”ni bosing.",
@@ -96,6 +101,11 @@ const texts = {
     notFound: "Oʻyin topilmadi.",
     unavailable: "Mavjud emas",
     more: "Toʻliq jadval uchun ilovani oching.",
+    scores: "Hisoblar",
+    scoresHeader: "<b>Jonli hisoblar</b>",
+    resultsHeader: "<b>Bugungi natijalar</b>",
+    noScores: "Bugun hali jonli oʻyin yoki natija yoʻq.",
+    scoreOnly: "faqat hisob",
   },
   tr: {
     welcome: (name: string) =>
@@ -108,7 +118,7 @@ const texts = {
     notifications: "Bildirimler",
     language: "Dil",
     help:
-      "<b>ACHİ TV botu</b>\n\n/live — şu an yayında olanlar\n/today — bugünün programı\n/schedule — yaklaşan etkinlikler\n/football, /ufc, /tennis — spora göre\n/favorites — kaydettiklerin\n/notifications — hatırlatma ayarları\n/language — dili değiştir\n/help — yardım",
+      "<b>ACHİ TV botu</b>\n\n/live — şu an canlı olanlar\n/scores — canlı skorlar ve bugünün sonuçları\n/today — bugünün programı\n/schedule — yaklaşan etkinlikler\n/football, /ufc, /tennis, /basketball, /f1 — spora göre\n/favorites — kaydettiklerin\n/notifications — hatırlatma ayarları\n/language — dili değiştir\n/help — yardım",
     noLive: "Şu anda canlı yayın yok. /schedule komutunu dene.",
     noEvents: "Bu seçim için henüz yayınlanmış etkinlik yok.",
     noFavorites: "Kaydedilmiş etkinliğin yok. Bir etkinliği açıp “Kaydet”e bas.",
@@ -144,6 +154,11 @@ const texts = {
     notFound: "Etkinlik bulunamadı.",
     unavailable: "Kullanılamıyor",
     more: "Tam program için uygulamayı aç.",
+    scores: "Skorlar",
+    scoresHeader: "<b>Canlı skorlar</b>",
+    resultsHeader: "<b>Bugünün sonuçları</b>",
+    noScores: "Bugün henüz canlı maç veya sonuç yok.",
+    scoreOnly: "sadece skor",
   },
 } satisfies Record<Locale, unknown>;
 
