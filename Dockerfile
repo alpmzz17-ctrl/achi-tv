@@ -3,6 +3,8 @@
 
 FROM node:22-bookworm-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
+# Prisma needs OpenSSL to detect its engine target; the slim image does not ship it.
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # ── dependencies (dev deps included: prisma CLI, tsx and the build toolchain) ──
