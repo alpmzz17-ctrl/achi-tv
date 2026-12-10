@@ -6,22 +6,26 @@ import { HealthBadge } from "@/components/ui/badge";
 import { requirePagePermission } from "@/server/auth/current-user";
 import { hasPermission } from "@/server/auth/rbac";
 import { listSources, recentPlaybackErrors } from "@/server/services/admin/streams";
+import { getAdminI18n } from "@/server/admin-i18n";
 
-export const metadata = { title: "Streams" };
-const HEALTH = { UNKNOWN: "Not checked", ONLINE: "Online", DEGRADED: "Degraded", OFFLINE: "Offline" } as const;
+export async function generateMetadata() {
+  return { title: (await getAdminI18n()).t.admin.streams };
+}
 
 export default async function StreamsPage() {
   const user = await requirePagePermission("streams:read");
   const canWrite = hasPermission(user.permissions, "streams:write");
+  const { at, t } = await getAdminI18n();
+  const HEALTH = t.player.health;
   const [sources, errors] = await Promise.all([listSources(), recentPlaybackErrors(20)]);
   return (
     <>
       <AdminHeader
-        title="Stream sources"
-        description="Licensed video sources: HLS, Mux, Cloudflare Stream, official YouTube channels and allow-listed partner players. URLs and secrets are encrypted at rest and never sent to viewers; health is checked by the worker."
-        actions={canWrite ? <SourceFormButton>New source</SourceFormButton> : null}
+        title={at("Stream sources")}
+        description={at("Licensed video sources: HLS, Mux, Cloudflare Stream, official YouTube channels and allow-listed partner players. URLs and secrets are encrypted at rest and never sent to viewers; health is checked by the worker.")}
+        actions={canWrite ? <SourceFormButton>{at("New source")}</SourceFormButton> : null}
       />
-      <Table head={["Source", "Type", "Host", "License", "Health", "Events", "Enabled"]} empty="No stream sources yet.">
+      <Table head={[t.player.source, at("Type"), at("Host"), at("License"), at("Health"), t.admin.events, at("Enabled")]} empty={at("No stream sources yet.")}>
         {sources.map((s) => (
           <tr key={s.id} className="hover:bg-white/[0.02]">
             <Td>
@@ -34,7 +38,7 @@ export default async function StreamsPage() {
               <Pill>{s.kind.replace("HLS_", "").replace("_", " ").toLowerCase()}</Pill>
             </Td>
             <Td className="font-mono text-xs text-muted">{s.host}</Td>
-            <Td>{s.licensed ? <Pill tone="success">valid</Pill> : <Pill tone="danger">none</Pill>}</Td>
+            <Td>{s.licensed ? <Pill tone="success">{at("valid")}</Pill> : <Pill tone="danger">{at("none")}</Pill>}</Td>
             <Td>
               <HealthBadge health={s.health} label={HEALTH[s.health]} />
               <p className="mt-1 text-[11px] text-subtle">
@@ -44,7 +48,7 @@ export default async function StreamsPage() {
                     {s.lastLatencyMs != null ? ` · ${s.lastLatencyMs} ms` : ""}
                   </>
                 ) : (
-                  "never checked"
+                  at("never checked")
                 )}
               </p>
             </Td>
@@ -56,7 +60,7 @@ export default async function StreamsPage() {
         ))}
       </Table>
 
-      <Panel title="Recent playback errors" className="mt-6">
+      <Panel title={at("Recent playback errors")} className="mt-6">
         {errors.length ? (
           <ul className="divide-y divide-line text-sm">
             {errors.map((e) => (
@@ -69,7 +73,7 @@ export default async function StreamsPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">No playback errors reported.</p>
+          <p className="text-sm text-muted">{at("No playback errors reported.")}</p>
         )}
       </Panel>
     </>

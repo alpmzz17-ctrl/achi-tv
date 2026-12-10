@@ -17,6 +17,7 @@ export type AuthUser = {
   telegramId: string | null;
   telegramUsername: string | null;
   locale: string;
+  adminLocale: string | null;
   timezone: string;
   role: string;
   permissions: string[];
@@ -82,6 +83,7 @@ export async function resolveSession(token: string | undefined | null): Promise<
     telegramId: user.telegramId?.toString() ?? null,
     telegramUsername: user.telegramUsername,
     locale: user.locale,
+    adminLocale: user.adminLocale,
     timezone: user.timezone,
     role: user.role.name,
     permissions: user.role.permissions,

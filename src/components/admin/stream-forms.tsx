@@ -8,6 +8,8 @@ import { Field, Input, Select, Switch, Textarea } from "@/components/ui/form";
 import { Modal } from "@/components/ui/overlay";
 import { api } from "@/lib/api-client";
 import { useMutation } from "./kit";
+import { useAdminT } from "./admin-i18n";
+import { msg } from "@/lib/i18n/admin";
 
 type Kind = "HLS_PUBLIC" | "HLS_SIGNED" | "HLS_PROXY" | "MUX_SIGNED" | "CLOUDFLARE_SIGNED" | "YOUTUBE" | "EMBED";
 export type SourceFormValue = {
@@ -22,23 +24,23 @@ export type SourceFormValue = {
 };
 
 const KIND_HELP: Record<Kind, string> = {
-  HLS_PUBLIC: "A public HLS URL from a licensed provider that requires no credentials.",
-  HLS_SIGNED: "The provider issues short-lived HMAC-signed URLs. The signing secret stays on the server; viewers receive a URL that expires.",
-  HLS_PROXY: "The provider requires server-side credentials (e.g. a token in the URL). ACHİ TV proxies the stream so the credential never reaches the browser.",
-  MUX_SIGNED: "Mux Video asset or live stream with a signed playback policy. Paste https://stream.mux.com/<playback-id>.m3u8, the signing key id and the base64 private key from Mux → Settings → Signing keys.",
-  CLOUDFLARE_SIGNED: "Cloudflare Stream video / live input that requires signed URLs. Paste the HLS manifest URL, the signing key id and the base64 PEM key returned by the Stream /keys API.",
-  YOUTUBE: "A video or live stream published by the rights holder on its official YouTube channel (watch, youtu.be, /live/… or /channel/UC… for the channel's current live stream). Played in YouTube's embedded player; the channel must allow embedding.",
-  EMBED: "The embeddable player of a licensed distributor (e.g. a betting-stream or OTT partner). The host must be listed in the EMBED_ALLOWED_HOSTS environment variable.",
+  HLS_PUBLIC: msg("A public HLS URL from a licensed provider that requires no credentials."),
+  HLS_SIGNED: msg("The provider issues short-lived HMAC-signed URLs. The signing secret stays on the server; viewers receive a URL that expires."),
+  HLS_PROXY: msg("The provider requires server-side credentials (e.g. a token in the URL). ACHİ TV proxies the stream so the credential never reaches the browser."),
+  MUX_SIGNED: msg("Mux Video asset or live stream with a signed playback policy. Paste https://stream.mux.com/<playback-id>.m3u8, the signing key id and the base64 private key from Mux → Settings → Signing keys."),
+  CLOUDFLARE_SIGNED: msg("Cloudflare Stream video / live input that requires signed URLs. Paste the HLS manifest URL, the signing key id and the base64 PEM key returned by the Stream /keys API."),
+  YOUTUBE: msg("A video or live stream published by the rights holder on its official YouTube channel (watch, youtu.be, /live/… or /channel/UC… for the channel's current live stream). Played in YouTube's embedded player; the channel must allow embedding."),
+  EMBED: msg("The embeddable player of a licensed distributor (e.g. a betting-stream or OTT partner). The host must be listed in the EMBED_ALLOWED_HOSTS environment variable."),
 };
 
 const URL_LABEL: Record<Kind, { label: string; placeholder: string }> = {
-  HLS_PUBLIC: { label: "HLS playlist URL (.m3u8)", placeholder: "https://provider.example/live/master.m3u8" },
-  HLS_SIGNED: { label: "HLS playlist URL (.m3u8)", placeholder: "https://provider.example/live/master.m3u8" },
-  HLS_PROXY: { label: "HLS playlist URL (.m3u8)", placeholder: "https://provider.example/live/master.m3u8?token=…" },
-  MUX_SIGNED: { label: "Mux playback URL", placeholder: "https://stream.mux.com/<playback-id>.m3u8" },
-  CLOUDFLARE_SIGNED: { label: "Cloudflare Stream manifest URL", placeholder: "https://customer-<code>.cloudflarestream.com/<video-uid>/manifest/video.m3u8" },
-  YOUTUBE: { label: "Official YouTube video / live / channel URL", placeholder: "https://www.youtube.com/watch?v=…" },
-  EMBED: { label: "Licensed embeddable player URL", placeholder: "https://player.partner.example/embed/…" },
+  HLS_PUBLIC: { label: msg("HLS playlist URL (.m3u8)"), placeholder: "https://provider.example/live/master.m3u8" },
+  HLS_SIGNED: { label: msg("HLS playlist URL (.m3u8)"), placeholder: "https://provider.example/live/master.m3u8" },
+  HLS_PROXY: { label: msg("HLS playlist URL (.m3u8)"), placeholder: "https://provider.example/live/master.m3u8?token=…" },
+  MUX_SIGNED: { label: msg("Mux playback URL"), placeholder: "https://stream.mux.com/<playback-id>.m3u8" },
+  CLOUDFLARE_SIGNED: { label: msg("Cloudflare Stream manifest URL"), placeholder: "https://customer-<code>.cloudflarestream.com/<video-uid>/manifest/video.m3u8" },
+  YOUTUBE: { label: msg("Official YouTube video / live / channel URL"), placeholder: "https://www.youtube.com/watch?v=…" },
+  EMBED: { label: msg("Licensed embeddable player URL"), placeholder: "https://player.partner.example/embed/…" },
 };
 
 const NEEDS_SECRET: Kind[] = ["HLS_SIGNED", "MUX_SIGNED", "CLOUDFLARE_SIGNED"];
@@ -46,6 +48,7 @@ const NEEDS_SECRET: Kind[] = ["HLS_SIGNED", "MUX_SIGNED", "CLOUDFLARE_SIGNED"];
 /** Create / edit a stream source. The URL and secret are write-only: they are encrypted at rest and never shown again. */
 export function SourceFormButton({ initial, children }: { initial?: SourceFormValue; children: React.ReactNode }) {
   const router = useRouter();
+  const { at } = useAdminT();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState<SourceFormValue>(initial ?? { name: "", providerName: "", kind: "HLS_PUBLIC", isEnabled: true });
   const [url, setUrl] = useState("");
@@ -63,7 +66,7 @@ export function SourceFormButton({ initial, children }: { initial?: SourceFormVa
       ...(v.kind === "HLS_SIGNED" ? { signingOptions: { tokenParam: v.signingOptions?.tokenParam || undefined, expiresParam: v.signingOptions?.expiresParam || undefined, ttlSeconds: v.signingOptions?.ttlSeconds || undefined } } : {}),
       ...(v.kind === "MUX_SIGNED" || v.kind === "CLOUDFLARE_SIGNED" ? { signingOptions: { keyId: v.signingOptions?.keyId || undefined, ttlSeconds: v.signingOptions?.ttlSeconds || undefined } } : {}),
     };
-    const r = await run(() => (v.id ? api(`/api/admin/streams/${v.id}`, { method: "PUT", json: body }) : api<{ id: string }>("/api/admin/streams", { method: "POST", json: body })), v.id ? "Source saved" : "Source created");
+    const r = await run(() => (v.id ? api(`/api/admin/streams/${v.id}`, { method: "PUT", json: body }) : api<{ id: string }>("/api/admin/streams", { method: "POST", json: body })), v.id ? at("Source saved") : at("Source created"));
     if (r) {
       setOpen(false);
       setUrl("");
@@ -81,46 +84,46 @@ export function SourceFormButton({ initial, children }: { initial?: SourceFormVa
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={v.id ? "Edit stream source" : "New stream source"}
+        title={v.id ? at("Edit stream source") : at("New stream source")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {at("Cancel")}
             </Button>
             <Button loading={busy} onClick={save}>
-              Save
+              {at("Save")}
             </Button>
           </>
         }
       >
         <div className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Internal name" htmlFor="src-name" error={errors.name}>
+            <Field label={at("Internal name")} htmlFor="src-name" error={errors.name}>
               <Input id="src-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
             </Field>
-            <Field label="Licensed provider (shown to viewers)" htmlFor="src-prov" error={errors.providerName}>
+            <Field label={at("Licensed provider (shown to viewers)")} htmlFor="src-prov" error={errors.providerName}>
               <Input id="src-prov" value={v.providerName} onChange={(e) => setV({ ...v, providerName: e.target.value })} />
             </Field>
           </div>
-          <Field label="Delivery type" htmlFor="src-kind" hint={KIND_HELP[v.kind]}>
+          <Field label={at("Delivery type")} htmlFor="src-kind" hint={at(KIND_HELP[v.kind])}>
             <Select id="src-kind" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value as Kind })}>
-              <option value="HLS_PUBLIC">Public HLS</option>
-              <option value="HLS_SIGNED">Signed HLS (HMAC token)</option>
-              <option value="HLS_PROXY">Server proxy (credentials stay server-side)</option>
-              <option value="MUX_SIGNED">Mux Video (signed playback)</option>
-              <option value="CLOUDFLARE_SIGNED">Cloudflare Stream (signed URL)</option>
-              <option value="YOUTUBE">Official YouTube channel (embedded player)</option>
-              <option value="EMBED">Licensed partner player (embed)</option>
+              <option value="HLS_PUBLIC">{at("Public HLS")}</option>
+              <option value="HLS_SIGNED">{at("Signed HLS (HMAC token)")}</option>
+              <option value="HLS_PROXY">{at("Server proxy (credentials stay server-side)")}</option>
+              <option value="MUX_SIGNED">{at("Mux Video (signed playback)")}</option>
+              <option value="CLOUDFLARE_SIGNED">{at("Cloudflare Stream (signed URL)")}</option>
+              <option value="YOUTUBE">{at("Official YouTube channel (embedded player)")}</option>
+              <option value="EMBED">{at("Licensed partner player (embed)")}</option>
             </Select>
           </Field>
-          <Field label={URL_LABEL[v.kind].label} htmlFor="src-url" hint={v.id ? `Current: ${v.maskedUrl ?? "—"} · leave empty to keep it.` : "Stored encrypted. Never exposed to viewers."} error={errors.url}>
+          <Field label={at(URL_LABEL[v.kind].label)} htmlFor="src-url" hint={v.id ? at("Current: {url} · leave empty to keep it.", { url: v.maskedUrl ?? "—" }) : at("Stored encrypted. Never exposed to viewers.")} error={errors.url}>
             <Input id="src-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={URL_LABEL[v.kind].placeholder} autoComplete="off" />
           </Field>
           {NEEDS_SECRET.includes(v.kind) ? (
             <Field
-              label={v.kind === "HLS_SIGNED" ? "Signing secret" : "Signing private key (base64 PEM)"}
+              label={v.kind === "HLS_SIGNED" ? at("Signing secret") : at("Signing private key (base64 PEM)")}
               htmlFor="src-secret"
-              hint={v.hasSigningSecret ? "A secret is stored. Enter a new one to rotate it." : "Provided by the stream provider. Write-only, encrypted at rest."}
+              hint={v.hasSigningSecret ? at("A secret is stored. Enter a new one to rotate it.") : at("Provided by the stream provider. Write-only, encrypted at rest.")}
               error={errors.signingSecret}
             >
               {v.kind === "HLS_SIGNED" ? (
@@ -132,10 +135,10 @@ export function SourceFormButton({ initial, children }: { initial?: SourceFormVa
           ) : null}
           {v.kind === "MUX_SIGNED" || v.kind === "CLOUDFLARE_SIGNED" ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Signing key id" htmlFor="src-kid" error={errors["signingOptions.keyId"]}>
+              <Field label={at("Signing key id")} htmlFor="src-kid" error={errors["signingOptions.keyId"]}>
                 <Input id="src-kid" value={v.signingOptions?.keyId ?? ""} onChange={(e) => setV({ ...v, signingOptions: { ...v.signingOptions, keyId: e.target.value } })} autoComplete="off" />
               </Field>
-              <Field label="Token lifetime (seconds)" htmlFor="src-ttl2">
+              <Field label={at("Token lifetime (seconds)")} htmlFor="src-ttl2">
                 <Input id="src-ttl2" type="number" min={30} max={86400} value={v.signingOptions?.ttlSeconds ?? ""} onChange={(e) => setV({ ...v, signingOptions: { ...v.signingOptions, ttlSeconds: Number(e.target.value) || undefined } })} placeholder="21600" />
               </Field>
             </div>
@@ -143,21 +146,21 @@ export function SourceFormButton({ initial, children }: { initial?: SourceFormVa
           {v.kind === "HLS_SIGNED" ? (
             <>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Token param" htmlFor="src-tp">
+                <Field label={at("Token param")} htmlFor="src-tp">
                   <Input id="src-tp" value={v.signingOptions?.tokenParam ?? ""} onChange={(e) => setV({ ...v, signingOptions: { ...v.signingOptions, tokenParam: e.target.value } })} placeholder="token" />
                 </Field>
-                <Field label="Expiry param" htmlFor="src-ep">
+                <Field label={at("Expiry param")} htmlFor="src-ep">
                   <Input id="src-ep" value={v.signingOptions?.expiresParam ?? ""} onChange={(e) => setV({ ...v, signingOptions: { ...v.signingOptions, expiresParam: e.target.value } })} placeholder="expires" />
                 </Field>
-                <Field label="TTL (seconds)" htmlFor="src-ttl">
+                <Field label={at("TTL (seconds)")} htmlFor="src-ttl">
                   <Input id="src-ttl" type="number" min={30} max={86400} value={v.signingOptions?.ttlSeconds ?? ""} onChange={(e) => setV({ ...v, signingOptions: { ...v.signingOptions, ttlSeconds: Number(e.target.value) || undefined } })} placeholder="3600" />
                 </Field>
               </div>
             </>
           ) : null}
-          <Switch checked={v.isEnabled} onChange={(on) => setV({ ...v, isEnabled: on })} label="Enabled" description="Disabled sources are never offered to viewers." />
+          <Switch checked={v.isEnabled} onChange={(on) => setV({ ...v, isEnabled: on })} label={at("Enabled")} description={at("Disabled sources are never offered to viewers.")} />
           <p className="rounded-[var(--radius-md)] border border-warning/30 bg-warning/10 p-3 text-xs leading-relaxed text-warning">
-            Add only streams ACHİ TV is licensed to distribute. A source is playable only while it has a valid license record covering the viewer&apos;s territory.
+            {at("Add only streams ACHİ TV is licensed to distribute. A source is playable only while it has a valid license record covering the viewer's territory.")}
           </p>
         </div>
       </Modal>
@@ -166,6 +169,7 @@ export function SourceFormButton({ initial, children }: { initial?: SourceFormVa
 }
 
 export function LicenseFormButton({ sourceId }: { sourceId: string }) {
+  const { at } = useAdminT();
   const [open, setOpen] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
   const [v, setV] = useState({ licensor: "", reference: "", territories: "WORLD", validFrom: today, validUntil: "", documentUrl: "", notes: "" });
@@ -185,50 +189,50 @@ export function LicenseFormButton({ sourceId }: { sourceId: string }) {
             notes: v.notes || null,
           },
         }),
-      "License added",
+      at("License added"),
     );
     if (r) setOpen(false);
   };
   return (
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
-        <Plus className="size-4" /> Add license
+        <Plus className="size-4" /> {at("Add license")}
       </Button>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title="Distribution license"
+        title={at("Distribution license")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {at("Cancel")}
             </Button>
             <Button loading={busy} onClick={save}>
-              Save
+              {at("Save")}
             </Button>
           </>
         }
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Licensor" htmlFor="lic-l" error={errors.licensor}>
+          <Field label={at("Licensor")} htmlFor="lic-l" error={errors.licensor}>
             <Input id="lic-l" value={v.licensor} onChange={(e) => setV({ ...v, licensor: e.target.value })} />
           </Field>
-          <Field label="Contract reference" htmlFor="lic-r" error={errors.reference}>
+          <Field label={at("Contract reference")} htmlFor="lic-r" error={errors.reference}>
             <Input id="lic-r" value={v.reference} onChange={(e) => setV({ ...v, reference: e.target.value })} />
           </Field>
-          <Field label="Territories" htmlFor="lic-t" hint="ISO country codes (UZ, TR, KZ…) or WORLD" error={errors.territories ?? errors["territories.0"]} className="sm:col-span-2">
+          <Field label={at("Territories")} htmlFor="lic-t" hint={at("ISO country codes (UZ, TR, KZ…) or WORLD")} error={errors.territories ?? errors["territories.0"]} className="sm:col-span-2">
             <Input id="lic-t" value={v.territories} onChange={(e) => setV({ ...v, territories: e.target.value.toUpperCase() })} />
           </Field>
-          <Field label="Valid from" htmlFor="lic-f" error={errors.validFrom}>
+          <Field label={at("Valid from")} htmlFor="lic-f" error={errors.validFrom}>
             <Input id="lic-f" type="date" value={v.validFrom} onChange={(e) => setV({ ...v, validFrom: e.target.value })} />
           </Field>
-          <Field label="Valid until" htmlFor="lic-u" hint="Empty = open-ended">
+          <Field label={at("Valid until")} htmlFor="lic-u" hint={at("Empty = open-ended")}>
             <Input id="lic-u" type="date" value={v.validUntil} onChange={(e) => setV({ ...v, validUntil: e.target.value })} />
           </Field>
-          <Field label="Contract document URL" htmlFor="lic-d" error={errors.documentUrl} className="sm:col-span-2">
+          <Field label={at("Contract document URL")} htmlFor="lic-d" error={errors.documentUrl} className="sm:col-span-2">
             <Input id="lic-d" type="url" value={v.documentUrl} onChange={(e) => setV({ ...v, documentUrl: e.target.value })} />
           </Field>
-          <Field label="Notes" htmlFor="lic-n" className="sm:col-span-2">
+          <Field label={at("Notes")} htmlFor="lic-n" className="sm:col-span-2">
             <Textarea id="lic-n" rows={3} value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} />
           </Field>
         </div>

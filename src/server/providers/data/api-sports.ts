@@ -3,6 +3,7 @@ import { addDaysUtc, dayWindows, europeanSeasonStartYear, getJson, httpsOnly, is
 import { EXPECTED_MINUTES, liveDetail, resolveStatus } from "./status";
 import type { CompetitionPreset, FeedParams, FetchContext, FetchResult, FixtureSide, NormalizedFixture, SportsDataProvider } from "./types";
 import { ProviderError } from "./types";
+import { msg } from "@/lib/i18n/admin";
 
 /**
  * API-SPORTS (https://api-sports.io) — one key for separate APIs per sport. This adapter uses:
@@ -148,9 +149,9 @@ export const apiSportsProvider: SportsDataProvider = {
     keyRequired: true,
     sports: ["football", "basketball", "ufc", "boxing"],
     dataTypes: ["fixtures", "live scores & minute", "results", "teams", "logos"],
-    freeTier: "Free plan: 100 requests/day per sport API, no credit card. Some APIs restrict the free plan to older seasons.",
-    paidTier: "Pro from about $19/month (7,500 requests/day), Ultra/Mega for more.",
-    limitations: ["No video.", "Free quota is small: keep sync intervals long (≥ 30 min).", "Each sport is a separate API with its own quota."],
+    freeTier: msg("Free plan: 100 requests/day per sport API, no credit card. Some APIs restrict the free plan to older seasons."),
+    paidTier: msg("Pro from about $19/month (7,500 requests/day), Ultra/Mega for more."),
+    limitations: [msg("No video."), msg("Free quota is small: keep sync intervals long (≥ 30 min)."), msg("Each sport is a separate API with its own quota.")],
     minIntervalMinutes: 15,
     dailyRequestBudget: 90,
     attribution: "Sports data: API-SPORTS",
@@ -167,10 +168,10 @@ export const apiSportsProvider: SportsDataProvider = {
     { ref: "1", name: "FIFA World Cup", sport: "football" },
     { ref: "12", name: "NBA", sport: "basketball" },
     { ref: "120", name: "EuroLeague", sport: "basketball" },
-    { ref: "UFC", name: "UFC (all cards)", sport: "ufc", note: "ref = text filter on the card name" },
+    { ref: "UFC", name: "UFC (all cards)", sport: "ufc", note: msg("ref = text filter on the card name") },
   ] satisfies CompetitionPreset[],
   isConfigured: () => Boolean(env().API_SPORTS_KEY),
-  configurationNote: () => (env().API_SPORTS_KEY ? "API key configured (API_SPORTS_KEY)." : "Not configured — register for a free key and set API_SPORTS_KEY."),
+  configurationNote: () => (env().API_SPORTS_KEY ? msg("API key configured (API_SPORTS_KEY).") : msg("Not configured — register for a free key and set API_SPORTS_KEY.")),
 
   async fetchFixtures(feed: FeedParams, ctx: FetchContext): Promise<FetchResult> {
     const ref = feed.competitionRef.trim();

@@ -7,19 +7,20 @@ import { DATA_PROVIDERS, dataProvider, PROVIDER_IDS } from "../../providers/data
 import { syncFeed } from "../../providers/data/sync";
 import type { dataFeedInput } from "../../validation";
 import { pickLocalized } from "@/lib/i18n/config";
+import { msg } from "@/lib/i18n/admin";
 
 type Actor = { id: string; ip?: string | null };
 type FeedInput = z.infer<typeof dataFeedInput>;
 
 /** Static catalogue of video-delivery integrations (VideoStreamingProvider adapters) for the admin UI. */
 export const VIDEO_PROVIDERS = [
-  { kind: "HLS_PUBLIC", label: "Licensed HLS feed", needs: "Playlist URL from the rights holder / distributor", env: null },
-  { kind: "HLS_SIGNED", label: "Signed HLS (CDN token auth)", needs: "Playlist URL + HMAC signing secret from the CDN", env: null },
-  { kind: "HLS_PROXY", label: "Server-side proxy", needs: "Playlist URL containing a credential that must stay hidden", env: null },
-  { kind: "MUX_SIGNED", label: "Mux Video", needs: "Mux account, signed playback id, signing key id + private key", env: null },
-  { kind: "CLOUDFLARE_SIGNED", label: "Cloudflare Stream", needs: "Cloudflare Stream subscription, video/live input uid, signing key id + PEM", env: null },
-  { kind: "YOUTUBE", label: "Official YouTube channel", needs: "URL of a video / live stream published by the rights holder (embedding allowed)", env: null },
-  { kind: "EMBED", label: "Licensed partner player", needs: "Embeddable player URL from a contracted distributor", env: "EMBED_ALLOWED_HOSTS" },
+  { kind: "HLS_PUBLIC", label: msg("Licensed HLS feed"), needs: msg("Playlist URL from the rights holder / distributor"), env: null },
+  { kind: "HLS_SIGNED", label: msg("Signed HLS (CDN token auth)"), needs: msg("Playlist URL + HMAC signing secret from the CDN"), env: null },
+  { kind: "HLS_PROXY", label: msg("Server-side proxy"), needs: msg("Playlist URL containing a credential that must stay hidden"), env: null },
+  { kind: "MUX_SIGNED", label: msg("Mux Video"), needs: msg("Mux account, signed playback id, signing key id + private key"), env: null },
+  { kind: "CLOUDFLARE_SIGNED", label: msg("Cloudflare Stream"), needs: msg("Cloudflare Stream subscription, video/live input uid, signing key id + PEM"), env: null },
+  { kind: "YOUTUBE", label: msg("Official YouTube channel"), needs: msg("URL of a video / live stream published by the rights holder (embedding allowed)"), env: null },
+  { kind: "EMBED", label: msg("Licensed partner player"), needs: msg("Embeddable player URL from a contracted distributor"), env: "EMBED_ALLOWED_HOSTS" },
 ] as const;
 
 export async function providerOverview() {

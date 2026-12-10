@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, ImagePlus, Search, X } from "lucide-react";
 import { useI18n, useToast } from "@/components/providers";
+import { useAdminT } from "./admin-i18n";
 import { formatDateTime } from "@/lib/admin-format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
@@ -50,6 +51,7 @@ export function StatCard({ label, value, hint, tone }: { label: string; value: R
 }
 
 export function Table({ head, children, empty }: { head: React.ReactNode[]; children: React.ReactNode; empty?: React.ReactNode }) {
+  const { at } = useAdminT();
   const hasRows = Array.isArray(children) ? children.flat().filter(Boolean).length > 0 : Boolean(children);
   return (
     <div className="surface overflow-x-auto">
@@ -69,7 +71,7 @@ export function Table({ head, children, empty }: { head: React.ReactNode[]; chil
           ) : (
             <tr>
               <td colSpan={head.length} className="px-4 py-10 text-center text-muted">
-                {empty ?? "Nothing here yet."}
+                {empty ?? at("Nothing here yet.")}
               </td>
             </tr>
           )}
@@ -83,6 +85,7 @@ export const Td = ({ children, className }: { children?: React.ReactNode; classN
 
 /** URL-driven pagination (?page=). */
 export function Pager({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {
+  const { at } = useAdminT();
   const pathname = usePathname();
   const params = useSearchParams();
   const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -94,17 +97,17 @@ export function Pager({ page, pageSize, total }: { page: number; pageSize: numbe
   return (
     <div className="mt-4 flex items-center justify-between text-sm text-muted">
       <span>
-        {total} total · page {page} of {pages}
+        {at("{total} total · page {page} of {pages}", { total, page, pages })}
       </span>
       <div className="flex gap-2">
         {page > 1 ? (
           <Link href={href(page - 1)} className="inline-flex h-8 items-center gap-1 rounded-md border border-line px-2.5 hover:text-fg">
-            <ChevronLeft className="size-4" /> Prev
+            <ChevronLeft className="size-4" /> {at("Prev")}
           </Link>
         ) : null}
         {page < pages ? (
           <Link href={href(page + 1)} className="inline-flex h-8 items-center gap-1 rounded-md border border-line px-2.5 hover:text-fg">
-            Next <ChevronRight className="size-4" />
+            {at("Next")} <ChevronRight className="size-4" />
           </Link>
         ) : null}
       </div>
@@ -133,7 +136,8 @@ export function useUrlFilters() {
   return { params, set, pending };
 }
 
-export function SearchFilter({ placeholder = "Search…", param = "q" }: { placeholder?: string; param?: string }) {
+export function SearchFilter({ placeholder, param = "q" }: { placeholder?: string; param?: string }) {
+  const { at } = useAdminT();
   const { params, set, pending } = useUrlFilters();
   const [value, setValue] = useState(params.get(param) ?? "");
   const first = useRef(true);
@@ -149,7 +153,7 @@ export function SearchFilter({ placeholder = "Search…", param = "q" }: { place
   return (
     <div className="relative min-w-56 flex-1">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-      <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} className="pl-9" type="search" />
+      <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder ?? at("Search…")} className="pl-9" type="search" />
       {pending ? <Spinner className="absolute right-3 top-1/2 -translate-y-1/2" /> : null}
     </div>
   );
@@ -158,6 +162,7 @@ export function SearchFilter({ placeholder = "Search…", param = "q" }: { place
 /** Runs an admin mutation with toast feedback and refreshes server data on success. */
 export function useMutation() {
   const toast = useToast();
+  const { at } = useAdminT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -167,18 +172,18 @@ export function useMutation() {
       setErrors({});
       try {
         const r = await fn();
-        if (success) toast("success", success);
+        if (success) toast("success", success); // callers pass at("…") text
         router.refresh();
         return r;
       } catch (err) {
         setErrors(fieldErrors(err));
-        toast("error", err instanceof ApiClientError ? err.message : "Request failed");
+        toast("error", err instanceof ApiClientError ? err.message : at("Request failed"));
         return undefined;
       } finally {
         setBusy(false);
       }
     },
-    [router, toast],
+    [router, toast, at],
   );
   return { run, busy, errors };
 }
@@ -187,7 +192,7 @@ export function ConfirmButton({
   children,
   title,
   body,
-  confirmLabel = "Confirm",
+  confirmLabel,
   onConfirm,
   variant = "danger",
   size = "sm",
@@ -202,6 +207,7 @@ export function ConfirmButton({
   size?: "sm" | "md";
   disabled?: boolean;
 }) {
+  const { at } = useAdminT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
@@ -217,7 +223,7 @@ export function ConfirmButton({
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {at("Cancel")}
             </Button>
             <Button
               variant={variant === "danger" ? "danger" : "primary"}
@@ -232,21 +238,22 @@ export function ConfirmButton({
                 }
               }}
             >
-              {confirmLabel}
+              {confirmLabel ?? at("Confirm")}
             </Button>
           </>
         }
       >
-        <div className="text-sm text-fg/80">{body ?? "Are you sure?"}</div>
+        <div className="text-sm text-fg/80">{body ?? at("Are you sure?")}</div>
       </Modal>
     </>
   );
 }
 
 /** Image field: uploads to /api/media (validated and re-encoded server-side) and returns the asset id. */
-export function ImageField({ value, onChange, label = "Image" }: { value: { id: string | null; url: string | null }; onChange: (v: { id: string | null; url: string | null }) => void; label?: string }) {
+export function ImageField({ value, onChange, label }: { value: { id: string | null; url: string | null }; onChange: (v: { id: string | null; url: string | null }) => void; label?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const { at } = useAdminT();
   const [busy, setBusy] = useState(false);
   const upload = async (file: File) => {
     setBusy(true);
@@ -257,14 +264,14 @@ export function ImageField({ value, onChange, label = "Image" }: { value: { id: 
       const r = await api<{ id: string; url: string }>("/api/media", { method: "POST", body: fd });
       onChange({ id: r.data.id, url: r.data.url });
     } catch (err) {
-      toast("error", err instanceof ApiClientError ? err.message : "Upload failed");
+      toast("error", err instanceof ApiClientError ? err.message : at("Upload failed"));
     } finally {
       setBusy(false);
     }
   };
   return (
     <div>
-      <p className="mb-1.5 text-sm font-semibold text-fg/90">{label}</p>
+      <p className="mb-1.5 text-sm font-semibold text-fg/90">{label ?? at("Image")}</p>
       <div className="flex items-center gap-3">
         <div className="relative flex h-20 w-32 items-center justify-center overflow-hidden rounded-[var(--radius-md)] border border-dashed border-line-strong bg-ink-800">
           {value.url ? (
@@ -279,16 +286,16 @@ export function ImageField({ value, onChange, label = "Image" }: { value: { id: 
         <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp,image/avif" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
         <div className="flex flex-col gap-1.5">
           <Button type="button" variant="secondary" size="sm" loading={busy} onClick={() => ref.current?.click()}>
-            Upload
+            {at("Upload")}
           </Button>
           {value.id ? (
             <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ id: null, url: null })}>
-              <X className="size-3.5" /> Remove
+              <X className="size-3.5" /> {at("Remove")}
             </Button>
           ) : null}
         </div>
       </div>
-      <p className="mt-1 text-xs text-subtle">PNG, JPEG, WebP or AVIF up to 8 MB. Re-encoded to WebP; metadata is stripped.</p>
+      <p className="mt-1 text-xs text-subtle">{at("PNG, JPEG, WebP or AVIF up to 8 MB. Re-encoded to WebP; metadata is stripped.")}</p>
     </div>
   );
 }
@@ -308,9 +315,10 @@ export function Pill({ children, tone = "neutral" }: { children: React.ReactNode
 /** Renders a timestamp in the admin's own time zone (from the session / time zone cookie). */
 export function When({ iso, dateOnly }: { iso: string | null | undefined; dateOnly?: boolean }) {
   const { timezone } = useI18n();
+  const { locale } = useAdminT();
   return (
     <time dateTime={iso ?? undefined} title={iso ? `${timezone}` : undefined}>
-      {formatDateTime(iso, timezone, !dateOnly)}
+      {formatDateTime(iso, timezone, !dateOnly, locale)}
     </time>
   );
 }

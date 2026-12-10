@@ -3,6 +3,7 @@ import { addDaysUtc, dayWindows, getJson, httpsOnly, isoDay, scoreString } from 
 import type { CompetitionPreset, FeedParams, FetchContext, FetchResult, FixtureSide, NormalizedFixture, SportsDataProvider } from "./types";
 import { ProviderError } from "./types";
 import type { EventStatus } from "@/generated/prisma/client";
+import { msg } from "@/lib/i18n/admin";
 
 /**
  * football-data.org v4 — football only. Free plan (registration required): 12 top competitions
@@ -99,29 +100,29 @@ export const footballDataProvider: SportsDataProvider = {
     keyRequired: true,
     sports: ["football"],
     dataTypes: ["fixtures", "results", "scores", "teams", "crests"],
-    freeTier: "Free registration: 12 competitions (incl. Champions League, Premier League, La Liga, Bundesliga, Serie A, Ligue 1, World Cup, Euro), 10 requests/minute, delayed scores.",
-    paidTier: "Paid plans (from about €49/month per third-party comparisons — check the official pricing page): more competitions, live scores, higher limits.",
-    limitations: ["Football only.", "No video.", "Free tier scores are delayed; no live minute.", "Europa League and many cups need a paid plan."],
+    freeTier: msg("Free registration: 12 competitions (incl. Champions League, Premier League, La Liga, Bundesliga, Serie A, Ligue 1, World Cup, Euro), 10 requests/minute, delayed scores."),
+    paidTier: msg("Paid plans (from about €49/month per third-party comparisons — check the official pricing page): more competitions, live scores, higher limits."),
+    limitations: [msg("Football only."), msg("No video."), msg("Free tier scores are delayed; no live minute."), msg("Europa League and many cups need a paid plan.")],
     minIntervalMinutes: 2,
     attribution: "Football data provided by the Football-Data.org API",
   },
   presets: [
-    { ref: "CL", name: "UEFA Champions League", sport: "football", note: "free tier" },
-    { ref: "PL", name: "Premier League", sport: "football", note: "free tier" },
-    { ref: "PD", name: "La Liga (Primera División)", sport: "football", note: "free tier" },
-    { ref: "BL1", name: "Bundesliga", sport: "football", note: "free tier" },
-    { ref: "SA", name: "Serie A", sport: "football", note: "free tier" },
-    { ref: "FL1", name: "Ligue 1", sport: "football", note: "free tier" },
-    { ref: "WC", name: "FIFA World Cup", sport: "football", note: "free tier" },
-    { ref: "EC", name: "European Championship", sport: "football", note: "free tier" },
-    { ref: "DED", name: "Eredivisie", sport: "football", note: "free tier" },
-    { ref: "PPL", name: "Primeira Liga", sport: "football", note: "free tier" },
-    { ref: "ELC", name: "EFL Championship", sport: "football", note: "free tier" },
-    { ref: "BSA", name: "Campeonato Brasileiro Série A", sport: "football", note: "free tier" },
-    { ref: "EL", name: "UEFA Europa League", sport: "football", note: "paid plan" },
+    { ref: "CL", name: "UEFA Champions League", sport: "football", note: msg("free tier") },
+    { ref: "PL", name: "Premier League", sport: "football", note: msg("free tier") },
+    { ref: "PD", name: "La Liga (Primera División)", sport: "football", note: msg("free tier") },
+    { ref: "BL1", name: "Bundesliga", sport: "football", note: msg("free tier") },
+    { ref: "SA", name: "Serie A", sport: "football", note: msg("free tier") },
+    { ref: "FL1", name: "Ligue 1", sport: "football", note: msg("free tier") },
+    { ref: "WC", name: "FIFA World Cup", sport: "football", note: msg("free tier") },
+    { ref: "EC", name: "European Championship", sport: "football", note: msg("free tier") },
+    { ref: "DED", name: "Eredivisie", sport: "football", note: msg("free tier") },
+    { ref: "PPL", name: "Primeira Liga", sport: "football", note: msg("free tier") },
+    { ref: "ELC", name: "EFL Championship", sport: "football", note: msg("free tier") },
+    { ref: "BSA", name: "Campeonato Brasileiro Série A", sport: "football", note: msg("free tier") },
+    { ref: "EL", name: "UEFA Europa League", sport: "football", note: msg("paid plan") },
   ] satisfies CompetitionPreset[],
   isConfigured: () => Boolean(env().FOOTBALL_DATA_API_KEY),
-  configurationNote: () => (env().FOOTBALL_DATA_API_KEY ? "API key configured (FOOTBALL_DATA_API_KEY)." : "Not configured — register for a free key and set FOOTBALL_DATA_API_KEY."),
+  configurationNote: () => (env().FOOTBALL_DATA_API_KEY ? msg("API key configured (FOOTBALL_DATA_API_KEY).") : msg("Not configured — register for a free key and set FOOTBALL_DATA_API_KEY.")),
 
   async fetchFixtures(feed: FeedParams, ctx: FetchContext): Promise<FetchResult> {
     const key = env().FOOTBALL_DATA_API_KEY;

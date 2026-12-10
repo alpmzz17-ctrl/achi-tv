@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { LOCALE_LABELS } from "@/lib/i18n/config";
+import { useAdminT } from "./admin-i18n";
 
 /**
  * Daily views, last 30 days (single series → no legend; the panel title names it).
@@ -8,6 +10,8 @@ import { useMemo, useState } from "react";
  * per-bar hover tooltip with hit targets wider than the mark, and a table view for screen readers.
  */
 export function ViewsChart({ data }: { data: { day: string; views: number }[] }) {
+  const { at, locale } = useAdminT();
+  const intl = locale === "uz" ? "en-GB" : LOCALE_LABELS[locale].intl;
   const days = useMemo(() => {
     const map = new Map(data.map((d) => [d.day, d.views]));
     const out: { day: string; views: number }[] = [];
@@ -26,14 +30,14 @@ export function ViewsChart({ data }: { data: { day: string; views: number }[] })
   const H = 160;
   const slot = W / days.length;
   const barW = Math.max(2, slot - 2);
-  const label = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const label = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString(intl, { day: "numeric", month: "short", timeZone: "UTC" });
 
-  if (total === 0) return <p className="py-10 text-center text-sm text-muted">No views recorded in the last 30 days.</p>;
+  if (total === 0) return <p className="py-10 text-center text-sm text-muted">{at("No views recorded in the last 30 days.")}</p>;
 
   return (
     <div>
       <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H + 20}`} className="h-48 w-full" role="img" aria-label={`Daily views over the last 30 days, ${total} in total`} onMouseLeave={() => setHover(null)}>
+        <svg viewBox={`0 0 ${W} ${H + 20}`} className="h-48 w-full" role="img" aria-label={at("Daily views over the last 30 days, {total} in total", { total })} onMouseLeave={() => setHover(null)}>
           <line x1={0} x2={W} y1={H} y2={H} stroke="var(--color-line-strong)" strokeWidth={1} />
           <text x={0} y={10} className="fill-subtle text-[10px]">
             {max}
@@ -66,16 +70,16 @@ export function ViewsChart({ data }: { data: { day: string; views: number }[] })
             style={{ left: `${((hover + 0.5) / days.length) * 100}%` }}
           >
             <p className="text-muted">{label(days[hover]!.day)}</p>
-            <p className="font-semibold tabular-nums text-white">{days[hover]!.views.toLocaleString("en")} views</p>
+            <p className="font-semibold tabular-nums text-white">{at("{n} views", { n: days[hover]!.views.toLocaleString(intl) })}</p>
           </div>
         ) : null}
       </div>
       <table className="sr-only">
-        <caption>Daily views, last 30 days</caption>
+        <caption>{at("Daily views (30 days)")}</caption>
         <thead>
           <tr>
-            <th>Day</th>
-            <th>Views</th>
+            <th>{at("Day")}</th>
+            <th>{at("Views")}</th>
           </tr>
         </thead>
         <tbody>

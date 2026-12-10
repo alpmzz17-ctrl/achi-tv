@@ -5,14 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, ArrowLeft, Bell, CalendarDays, DatabaseZap, FileText, Gauge, LayoutGrid, Menu, Radio, Scale, Settings2, Shapes, Users, X } from "lucide-react";
 import { BrandMark } from "@/components/brand";
-import { getDictionary } from "@/lib/i18n";
+import { AdminLanguageSelect, useAdminT } from "./admin-i18n";
 import { cn } from "@/lib/cn";
 
 type Item = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; perm: string };
 
 export function AdminShell({ permissions, userName, roleName, children }: { permissions: string[]; userName: string; roleName: string; children: React.ReactNode }) {
-  // The admin is English-only (staff tool); the public site, Mini App and bot are localized uz/tr/en.
-  const t = getDictionary("en");
+  // The admin has its own language (see AdminLanguageSelect), independent of the public site.
+  const { t, at } = useAdminT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const can = (p: string) => permissions.includes("*") || permissions.includes(p);
@@ -21,7 +21,7 @@ export function AdminShell({ permissions, userName, roleName, children }: { perm
     { href: "/admin", label: t.admin.dashboard, icon: Gauge, perm: "admin:access" },
     { href: "/admin/events", label: t.admin.events, icon: CalendarDays, perm: "events:read" },
     { href: "/admin/streams", label: t.admin.streams, icon: Radio, perm: "streams:read" },
-    { href: "/admin/providers", label: "Data feeds", icon: DatabaseZap, perm: "providers:read" },
+    { href: "/admin/providers", label: at("Data feeds"), icon: DatabaseZap, perm: "providers:read" },
     { href: "/admin/categories", label: t.admin.categories, icon: LayoutGrid, perm: "catalog:write" },
     { href: "/admin/catalog", label: t.admin.catalog, icon: Shapes, perm: "catalog:write" },
     { href: "/admin/users", label: t.admin.users, icon: Users, perm: "users:read" },
@@ -35,7 +35,7 @@ export function AdminShell({ permissions, userName, roleName, children }: { perm
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
   const nav = (
-    <nav className="space-y-0.5" aria-label="Admin">
+    <nav className="space-y-0.5" aria-label={at("Admin")}>
       {items.map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
@@ -66,17 +66,23 @@ export function AdminShell({ permissions, userName, roleName, children }: { perm
             <ArrowLeft className="size-3.5" />
             {t.admin.backToSite}
           </Link>
+          <AdminLanguageSelect className="mt-3 px-1" />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-ink-950/90 px-4 backdrop-blur lg:hidden">
           <BrandMark href="/admin" />
-          <button onClick={() => setOpen((o) => !o)} className="flex size-9 items-center justify-center rounded-md hover:bg-white/5" aria-label="Menu" aria-expanded={open}>
+          <button onClick={() => setOpen((o) => !o)} className="flex size-9 items-center justify-center rounded-md hover:bg-white/5" aria-label={t.nav.menu} aria-expanded={open}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </header>
-        {open ? <div className="border-b border-line bg-ink-900 p-3 lg:hidden">{nav}</div> : null}
+        {open ? (
+          <div className="border-b border-line bg-ink-900 p-3 lg:hidden">
+            {nav}
+            <AdminLanguageSelect className="mt-3 border-t border-line px-1 pt-3" />
+          </div>
+        ) : null}
         <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
       </div>
     </div>

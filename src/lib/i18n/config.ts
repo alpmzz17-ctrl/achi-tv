@@ -2,6 +2,8 @@ export const LOCALES = ["uz", "tr", "en", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "uz";
 export const LOCALE_COOKIE = "achi_locale";
+/** The admin panel keeps its own language, independent of the public site. */
+export const ADMIN_LOCALE_COOKIE = "achi_admin_locale";
 
 export const LOCALE_LABELS: Record<Locale, { short: string; name: string; intl: string }> = {
   uz: { short: "UZ", name: "Oʻzbekcha", intl: "uz-Latn-UZ" },

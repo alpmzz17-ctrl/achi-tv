@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/form";
 import { api } from "@/lib/api-client";
+import { useAdminT } from "./admin-i18n";
 
 type Option = { id: string; name: string };
 
 /** Search-as-you-type picker over /api/admin/catalog/{kind}. */
 export function EntityPicker({ kind, sportId, value, onChange, placeholder }: { kind: "teams" | "athletes" | "competitions"; sportId?: string; value: Option | null; onChange: (v: Option | null) => void; placeholder?: string }) {
+  const { at } = useAdminT();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<Option[]>([]);
@@ -37,7 +39,7 @@ export function EntityPicker({ kind, sportId, value, onChange, placeholder }: { 
     return (
       <div className="flex h-10 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line-strong bg-ink-800 px-3 text-sm">
         <span className="truncate">{value.name}</span>
-        <button type="button" onClick={() => onChange(null)} className="text-muted hover:text-fg" aria-label="Clear">
+        <button type="button" onClick={() => onChange(null)} className="text-muted hover:text-fg" aria-label={at("Clear")}>
           <X className="size-4" />
         </button>
       </div>
@@ -46,7 +48,7 @@ export function EntityPicker({ kind, sportId, value, onChange, placeholder }: { 
   return (
     <div ref={ref} className="relative">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-      <Input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setOpen(true)} placeholder={placeholder ?? `Search ${kind}…`} className="pl-9" />
+      <Input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setOpen(true)} placeholder={placeholder ?? (kind === "teams" ? at("Search teams…") : kind === "athletes" ? at("Search athletes…") : at("Search competitions…"))} className="pl-9" />
       {open ? (
         <ul className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-[var(--radius-md)] bg-ink-750 p-1 shadow-[var(--shadow-pop)]">
           {options.length ? (
@@ -66,7 +68,7 @@ export function EntityPicker({ kind, sportId, value, onChange, placeholder }: { 
               </li>
             ))
           ) : (
-            <li className="px-3 py-2 text-sm text-muted">No matches. Add it under Teams & athletes, or type a display name instead.</li>
+            <li className="px-3 py-2 text-sm text-muted">{at("No matches. Add it under Teams & athletes, or type a display name instead.")}</li>
           )}
         </ul>
       ) : null}

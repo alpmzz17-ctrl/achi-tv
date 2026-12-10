@@ -8,13 +8,17 @@ import { hasPermission } from "@/server/auth/rbac";
 import { getAdminEvent } from "@/server/services/admin/events";
 import { eventFormData } from "../event-form-data";
 import { formatDateTime } from "@/lib/admin-format";
+import { getAdminI18n } from "@/server/admin-i18n";
 
-export const metadata = { title: "Edit event" };
+export async function generateMetadata() {
+  return { title: (await getAdminI18n()).at("Edit event") };
+}
 
 export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requirePagePermission("events:read");
-  const [event, data] = await Promise.all([getAdminEvent(id).catch(() => null), eventFormData()]);
+  const { at, locale } = await getAdminI18n();
+  const [event, data] = await Promise.all([getAdminEvent(id).catch(() => null), eventFormData(locale)]);
   if (!event) notFound();
   const teamsMode = event.participants.some((p) => p.side !== "PARTICIPANT") || event.participants.length === 0;
   const participants = event.participants.map((p) => ({
@@ -29,13 +33,13 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
     <>
       <AdminHeader
         title={event.title}
-        description={`Created ${formatDateTime(event.createdAt, user.timezone)} · updated ${formatDateTime(event.updatedAt, user.timezone)}`}
+        description={at("Created {created} · updated {updated}", { created: formatDateTime(event.createdAt, user.timezone, true, locale), updated: formatDateTime(event.updatedAt, user.timezone, true, locale) })}
         actions={
           <>
-            {event.deletedAt ? <Pill tone="danger">archived</Pill> : null}
-            {event.isPublished ? <Pill tone="success">published</Pill> : <Pill>draft</Pill>}
+            {event.deletedAt ? <Pill tone="danger">{at("archived")}</Pill> : null}
+            {event.isPublished ? <Pill tone="success">{at("published")}</Pill> : <Pill>{at("draft")}</Pill>}
             <a href={`/events/${event.slug}?preview=1`} target="_blank" rel="noreferrer" className={buttonClass("outline", "sm")}>
-              <ExternalLink className="size-3.5" /> Preview
+              <ExternalLink className="size-3.5" /> {at("Preview")}
             </a>
           </>
         }
@@ -69,7 +73,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
           }}
         />
       ) : (
-        <p className="text-sm text-muted">Your role can view but not edit events.</p>
+        <p className="text-sm text-muted">{at("Your role can view but not edit events.")}</p>
       )}
     </>
   );

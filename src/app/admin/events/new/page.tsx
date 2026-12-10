@@ -5,16 +5,20 @@ import { hasPermission } from "@/server/auth/rbac";
 import { todayKey } from "@/server/services/events";
 import { addDays } from "@/lib/format";
 import { eventFormData } from "../event-form-data";
+import { getAdminI18n } from "@/server/admin-i18n";
 
-export const metadata = { title: "New event" };
+export async function generateMetadata() {
+  return { title: (await getAdminI18n()).at("New event") };
+}
 
 export default async function NewEventPage() {
   const user = await requirePagePermission("events:write");
-  const data = await eventFormData();
+  const { at, locale } = await getAdminI18n();
+  const data = await eventFormData(locale);
   const tz = user.timezone || "Asia/Tashkent";
   return (
     <>
-      <AdminHeader title="New event" />
+      <AdminHeader title={at("New event")} />
       <EventForm
         {...data}
         canPublish={hasPermission(user.permissions, "events:publish")}

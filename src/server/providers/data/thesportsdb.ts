@@ -2,6 +2,7 @@ import { env } from "@/server/env";
 import { addDaysUtc, getJson, httpsOnly, scoreString } from "./http";
 import { EXPECTED_MINUTES, liveDetail, resolveStatus } from "./status";
 import type { CompetitionPreset, FeedParams, FetchContext, FetchResult, FixtureSide, NormalizedFixture, SportsDataProvider } from "./types";
+import { msg } from "@/lib/i18n/admin";
 
 /**
  * TheSportsDB (https://www.thesportsdb.com) — community sports database covering football, MMA/UFC,
@@ -106,9 +107,9 @@ export const theSportsDbProvider: SportsDataProvider = {
     keyRequired: false,
     sports: ["football", "ufc", "tennis", "basketball", "formula-1", "boxing", "volleyball", "other"],
     dataTypes: ["fixtures", "results", "teams", "logos", "livescores (premium)"],
-    freeTier: "Public test key 123: 30 requests/minute, list endpoints truncated (1 next + 1 previous event per league).",
-    paidTier: "Premium from $9/month: 100 requests/minute, 20 next/previous per league, full seasons, v2 livescores every 2 minutes.",
-    limitations: ["No video.", "Free key returns only the next and the previous event of each league.", "Livescores require premium."],
+    freeTier: msg("Public test key 123: 30 requests/minute, list endpoints truncated (1 next + 1 previous event per league)."),
+    paidTier: msg("Premium from $9/month: 100 requests/minute, 20 next/previous per league, full seasons, v2 livescores every 2 minutes."),
+    limitations: [msg("No video."), msg("Free key returns only the next and the previous event of each league."), msg("Livescores require premium.")],
     minIntervalMinutes: 5,
     attribution: "Sports data: TheSportsDB.com",
   },
@@ -130,7 +131,7 @@ export const theSportsDbProvider: SportsDataProvider = {
     { ref: "4445", name: "Boxing", sport: "boxing" },
   ] satisfies CompetitionPreset[],
   isConfigured: () => true,
-  configurationNote: () => (isPremiumKey() ? "Premium key configured (THESPORTSDB_API_KEY)." : "Using the public free key 123 — set THESPORTSDB_API_KEY to a premium key for full schedules and livescores."),
+  configurationNote: () => (isPremiumKey() ? msg("Premium key configured (THESPORTSDB_API_KEY).") : msg("Using the public free key 123 — set THESPORTSDB_API_KEY to a premium key for full schedules and livescores.")),
 
   async fetchFixtures(feed: FeedParams, ctx: FetchContext): Promise<FetchResult> {
     const key = apiKey();
@@ -151,7 +152,7 @@ export const theSportsDbProvider: SportsDataProvider = {
       requests += 2;
       add(next.events);
       add(past.events);
-      if (!premium) warnings.push("Free key: only the next and the previous event of the league are returned.");
+      if (!premium) warnings.push(msg("Free key: only the next and the previous event of the league are returned."));
     }
 
     if (premium) {

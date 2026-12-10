@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/overlay";
 import { useToast } from "@/components/providers";
 import { api } from "@/lib/api-client";
 import { ConfirmButton, useMutation } from "./kit";
+import { useAdminT } from "./admin-i18n";
 
 export type ProviderOption = {
   id: "thesportsdb" | "football-data" | "api-sports";
@@ -54,6 +55,7 @@ export function FeedFormButton({ providers, sports, initial, children }: { provi
     daysBack: DEFAULT_INTERVALS[first.id].back,
     daysAhead: DEFAULT_INTERVALS[first.id].ahead,
   };
+  const { at, t } = useAdminT();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState<FeedValue>(initial ?? blank);
   const { run, busy, errors } = useMutation();
@@ -76,7 +78,7 @@ export function FeedFormButton({ providers, sports, initial, children }: { provi
 
   const save = async () => {
     const body = { ...v, season: v.season.trim() || null, id: undefined };
-    const r = await run(() => (v.id ? api(`/api/admin/feeds/${v.id}`, { method: "PUT", json: body }) : api("/api/admin/feeds", { method: "POST", json: body })), v.id ? "Feed saved" : "Feed added — the worker will import it on its next run");
+    const r = await run(() => (v.id ? api(`/api/admin/feeds/${v.id}`, { method: "PUT", json: body }) : api("/api/admin/feeds", { method: "POST", json: body })), v.id ? at("Feed saved") : at("Feed added — the worker will import it on its next run"));
     if (r) {
       setOpen(false);
       if (!v.id) setV(blank);
@@ -94,52 +96,52 @@ export function FeedFormButton({ providers, sports, initial, children }: { provi
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={v.id ? "Edit data feed" : "Follow a competition"}
+        title={v.id ? at("Edit data feed") : at("Follow a competition")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {at("Cancel")}
             </Button>
             <Button loading={busy} onClick={save}>
-              Save
+              {at("Save")}
             </Button>
           </>
         }
       >
         <div className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Data provider" htmlFor="feed-provider" hint={provider.configured ? undefined : "Not configured yet — its API key environment variable is missing."} error={errors.provider}>
+            <Field label={at("Data provider")} htmlFor="feed-provider" hint={provider.configured ? undefined : at("Not configured yet — its API key environment variable is missing.")} error={errors.provider}>
               <Select id="feed-provider" value={v.provider} onChange={(e) => pickProvider(e.target.value as ProviderOption["id"])} disabled={Boolean(v.id)}>
                 {providers.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.label}
-                    {p.configured ? "" : " (needs API key)"}
+                    {p.configured ? "" : ` (${at("needs API key")})`}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Preset competition" htmlFor="feed-preset" hint="Fills in the provider reference for you.">
+            <Field label={at("Preset competition")} htmlFor="feed-preset" hint={at("Fills in the provider reference for you.")}>
               <Select id="feed-preset" value={provider.presets.some((p) => p.ref === v.competitionRef) ? v.competitionRef : ""} onChange={(e) => pickPreset(e.target.value)}>
-                <option value="">Custom…</option>
+                <option value="">{at("Custom…")}</option>
                 {provider.presets.map((p) => (
                   <option key={p.ref} value={p.ref}>
                     {p.name}
-                    {p.note ? ` — ${p.note}` : ""}
+                    {p.note ? ` — ${at(p.note)}` : ""}
                   </option>
                 ))}
               </Select>
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name" htmlFor="feed-name" error={errors.name}>
+            <Field label={at("Name")} htmlFor="feed-name" error={errors.name}>
               <Input id="feed-name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="UEFA Champions League" />
             </Field>
-            <Field label="Provider reference" htmlFor="feed-ref" hint="League id / competition code at the provider" error={errors.competitionRef}>
+            <Field label={at("Provider reference")} htmlFor="feed-ref" hint={at("League id / competition code at the provider")} error={errors.competitionRef}>
               <Input id="feed-ref" value={v.competitionRef} onChange={(e) => setV({ ...v, competitionRef: e.target.value })} placeholder="4480 / CL / 2" />
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Sport" htmlFor="feed-sport" error={errors.sportId}>
+            <Field label={t.common.sport} htmlFor="feed-sport" error={errors.sportId}>
               <Select id="feed-sport" value={v.sportId} onChange={(e) => setV({ ...v, sportId: e.target.value })}>
                 {allowedSports.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -148,28 +150,28 @@ export function FeedFormButton({ providers, sports, initial, children }: { provi
                 ))}
               </Select>
             </Field>
-            <Field label="Season (optional)" htmlFor="feed-season" hint="Empty = current season" error={errors.season}>
+            <Field label={at("Season (optional)")} htmlFor="feed-season" hint={at("Empty = current season")} error={errors.season}>
               <Input id="feed-season" value={v.season} onChange={(e) => setV({ ...v, season: e.target.value })} placeholder="2026 or 2026-2027" />
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-4">
-            <Field label="Sync every (min)" htmlFor="feed-int" hint={`min ${provider.minIntervalMinutes}`}>
+            <Field label={at("Sync every (min)")} htmlFor="feed-int" hint={at("min {n}", { n: provider.minIntervalMinutes })}>
               <Input id="feed-int" type="number" min={1} value={v.syncIntervalMinutes} onChange={num("syncIntervalMinutes")} />
             </Field>
-            <Field label="While live (min)" htmlFor="feed-live">
+            <Field label={at("While live (min)")} htmlFor="feed-live">
               <Input id="feed-live" type="number" min={1} value={v.liveIntervalMinutes} onChange={num("liveIntervalMinutes")} />
             </Field>
-            <Field label="Days back" htmlFor="feed-back">
+            <Field label={at("Days back")} htmlFor="feed-back">
               <Input id="feed-back" type="number" min={0} max={30} value={v.daysBack} onChange={num("daysBack")} />
             </Field>
-            <Field label="Days ahead" htmlFor="feed-ahead">
+            <Field label={at("Days ahead")} htmlFor="feed-ahead">
               <Input id="feed-ahead" type="number" min={0} max={60} value={v.daysAhead} onChange={num("daysAhead")} />
             </Field>
           </div>
-          <Switch checked={v.autoPublish} onChange={(on) => setV({ ...v, autoPublish: on })} label="Publish imported events automatically" description="Off: imported events wait as drafts until an editor publishes them." />
-          <Switch checked={v.isEnabled} onChange={(on) => setV({ ...v, isEnabled: on })} label="Enabled" />
+          <Switch checked={v.autoPublish} onChange={(on) => setV({ ...v, autoPublish: on })} label={at("Publish imported events automatically")} description={at("Off: imported events wait as drafts until an editor publishes them.")} />
+          <Switch checked={v.isEnabled} onChange={(on) => setV({ ...v, isEnabled: on })} label={at("Enabled")} />
           <p className="rounded-[var(--radius-md)] border border-line bg-white/[0.03] p-3 text-xs leading-relaxed text-muted">
-            Data feeds import schedules, live status and scores only. A match becomes watchable when you attach a licensed stream source to the imported event.
+            {at("Data feeds import schedules, live status and scores only. A match becomes watchable when you attach a licensed stream source to the imported event.")}
           </p>
         </div>
       </Modal>
@@ -179,6 +181,7 @@ export function FeedFormButton({ providers, sports, initial, children }: { provi
 
 export function FeedSyncButton({ id }: { id: string }) {
   const toast = useToast();
+  const { at } = useAdminT();
   const { run, busy } = useMutation();
   return (
     <Button
@@ -189,32 +192,34 @@ export function FeedSyncButton({ id }: { id: string }) {
         const r = await run(() => api<{ ok: boolean; fetched: number; created: number; updated: number; error: string | null; skipped?: string; warnings: string[] }>(`/api/admin/feeds/${id}/sync`, { method: "POST" }));
         if (!r) return;
         const s = r.data;
-        if (s.ok) toast("success", `Synced: ${s.fetched} fixtures, ${s.created} new, ${s.updated} updated${s.warnings.length ? ` · ${s.warnings[0]}` : ""}`);
-        else toast("error", s.error ?? s.skipped ?? "Sync failed");
+        if (s.ok) toast("success", at("Synced: {fetched} fixtures, {created} new, {updated} updated", { fetched: s.fetched, created: s.created, updated: s.updated }) + (s.warnings.length ? ` · ${at(s.warnings[0]!)}` : ""));
+        else toast("error", s.error ?? s.skipped ?? at("Sync failed"));
       }}
     >
-      <RefreshCw className="size-3.5" /> Sync now
+      <RefreshCw className="size-3.5" /> {at("Sync now")}
     </Button>
   );
 }
 
 export function FeedToggle({ feed, disabled }: { feed: FeedValue & { id: string }; disabled?: boolean }) {
   const { run } = useMutation();
+  const { at } = useAdminT();
   return (
     <Switch
       checked={feed.isEnabled}
       disabled={disabled}
-      onChange={(on) => void run(() => api(`/api/admin/feeds/${feed.id}`, { method: "PUT", json: { ...feed, id: undefined, season: feed.season || null, isEnabled: on } }), on ? "Feed enabled" : "Feed paused")}
-      label={<span className="sr-only">Enabled</span>}
+      onChange={(on) => void run(() => api(`/api/admin/feeds/${feed.id}`, { method: "PUT", json: { ...feed, id: undefined, season: feed.season || null, isEnabled: on } }), on ? at("Feed enabled") : at("Feed paused"))}
+      label={<span className="sr-only">{at("Enabled")}</span>}
     />
   );
 }
 
 export function DeleteFeedButton({ id, name }: { id: string; name: string }) {
   const { run } = useMutation();
+  const { at } = useAdminT();
   return (
-    <ConfirmButton title="Stop following this competition?" body={`“${name}” stops syncing. Events already imported stay, but no longer update.`} confirmLabel="Delete feed" onConfirm={() => run(() => api(`/api/admin/feeds/${id}`, { method: "DELETE" }), "Feed deleted")}>
-      Delete
+    <ConfirmButton title={at("Stop following this competition?")} body={at("“{name}” stops syncing. Events already imported stay, but no longer update.", { name })} confirmLabel={at("Delete feed")} onConfirm={() => run(() => api(`/api/admin/feeds/${id}`, { method: "DELETE" }), at("Feed deleted"))}>
+      {at("Delete")}
     </ConfirmButton>
   );
 }

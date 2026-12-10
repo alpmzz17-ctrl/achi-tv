@@ -1,3 +1,4 @@
+import { msg } from "@/lib/i18n/admin";
 /**
  * Role-based access control. Roles are stored in the Role table (seeded); the permission
  * strings below are the vocabulary checked by the server. "*" grants everything.
@@ -28,13 +29,13 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 export const SYSTEM_ROLES: Record<string, { label: string; permissions: string[] }> = {
-  USER: { label: "User", permissions: [] },
+  USER: { label: msg("User"), permissions: [] },
   EDITOR: {
-    label: "Editor",
+    label: msg("Editor"),
     permissions: ["admin:access", "events:read", "events:write", "events:publish", "catalog:write", "streams:read", "media:upload", "content:write", "analytics:read", "providers:read"],
   },
   ADMIN: {
-    label: "Administrator",
+    label: msg("Administrator"),
     permissions: [
       "admin:access",
       "events:read",
@@ -57,7 +58,7 @@ export const SYSTEM_ROLES: Record<string, { label: string; permissions: string[]
       "providers:write",
     ],
   },
-  SUPER_ADMIN: { label: "Super administrator", permissions: ["*"] },
+  SUPER_ADMIN: { label: msg("Super administrator"), permissions: ["*"] },
 };
 
 export function hasPermission(permissions: readonly string[] | undefined, required: Permission): boolean {
