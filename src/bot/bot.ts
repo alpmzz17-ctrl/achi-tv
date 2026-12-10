@@ -8,6 +8,7 @@ import { consumeTelegramLinkToken, upsertTelegramUser } from "@/server/services/
 import { eventsForDays, getEventDetail, liveEvents, todayKey, upcomingEvents } from "@/server/services/events";
 import { addFavorite, favoriteEventIds, listFavorites, removeFavoriteByTarget } from "@/server/services/favorites";
 import { getPreferences, subscribe, unsubscribe, updatePreferences } from "@/server/services/notifications";
+import { listPublicChannels } from "@/server/services/channels";
 import { normalizeLocale, LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
 import { addDays, formatDate, formatDateTime, formatTime } from "@/lib/format";
 import type { EventCardDTO, PreferencesDTO } from "@/lib/types";
@@ -106,6 +107,25 @@ async function sendScores(ctx: BotContext) {
   return ctx.reply(lines.join("\n"), { parse_mode: "HTML", reply_markup: listKeyboard(live.slice(0, LIST_LIMIT)), link_preview_options: { is_disabled: true } });
 }
 
+/**
+ * Authorized 24/7 channels that passed their last automatic check. Each button opens the channel
+ * in the Mini App (or the website when the Mini App URL is not https); offline ones are not offered.
+ */
+async function sendChannels(ctx: BotContext) {
+  const live = (await listPublicChannels(ctx.locale)).filter((c) => c.status === "LIVE");
+  if (!live.length) return ctx.reply(ctx.t.noChannels);
+  const kb = new InlineKeyboard();
+  for (const c of live.slice(0, 20)) {
+    const label = `${c.name} · ${c.sport.name}`.slice(0, 60);
+    const mini = `${miniAppUrl().replace(/\/$/, "")}/channels/${c.slug}`;
+    const web = `${appBase()}/channels/${c.slug}`;
+    if (isButtonUrl(mini)) kb.webApp(label, mini).row();
+    else if (isButtonUrl(web)) kb.url(label, web).row();
+  }
+  const text = [ctx.t.channelsHeader, "", ...live.slice(0, 20).map((c) => `• ${escapeHtml(c.name)} — ${escapeHtml(c.sport.name)}`)].join("\n");
+  return ctx.reply(text, { parse_mode: "HTML", reply_markup: kb, link_preview_options: { is_disabled: true } });
+}
+
 function listKeyboard(events: EventCardDTO[]) {
   const kb = new InlineKeyboard();
   events.slice(0, LIST_LIMIT).forEach((e, i) => {
@@ -165,6 +185,7 @@ function mainMenu(t: BotTexts) {
   if (isButtonUrl(mini)) kb.webApp(t.openApp, mini).row();
   else if (isButtonUrl(appBase())) kb.url(t.openApp, appBase()).row();
   kb.text(t.live, "cmd:live").text(t.scores, "cmd:scores").row();
+  kb.text(t.channels, "cmd:channels").row();
   kb.text(t.today, "cmd:today").row();
   kb.text(t.schedule, "cmd:schedule").text(t.favorites, "cmd:favorites").row();
   kb.text(t.notifications, "cmd:notifications").text(t.language, "cmd:language");
@@ -251,6 +272,7 @@ export function createBot(token: string) {
   bot.command("basketball", (ctx) => sportList(ctx, "basketball"));
   bot.command("f1", (ctx) => sportList(ctx, "formula-1"));
   bot.command("scores", (ctx) => sendScores(ctx));
+  bot.command("channels", (ctx) => sendChannels(ctx));
   bot.command("favorites", async (ctx) => {
     if (!ctx.appUser) return;
     const favs = await listFavorites(ctx.appUser.id, ctx.locale);
@@ -269,6 +291,7 @@ export function createBot(token: string) {
     if (cmd === "live") return sendList(ctx, ctx.t.liveHeader, await liveEvents(ctx.locale), ctx.t.noLive);
     if (cmd === "today") return sendDay(ctx, 0);
     if (cmd === "scores") return sendScores(ctx);
+    if (cmd === "channels") return sendChannels(ctx);
     if (cmd === "schedule") return sendList(ctx, ctx.t.scheduleHeader, await upcomingEvents(ctx.locale, { limit: 20 }), ctx.t.noEvents, true);
     if (cmd === "favorites" && ctx.appUser) {
       const favs = await listFavorites(ctx.appUser.id, ctx.locale);
@@ -356,6 +379,7 @@ export async function configureBot(bot: Bot<BotContext>) {
       { command: "start", description: t.openApp },
       { command: "live", description: t.live },
       { command: "scores", description: t.scores },
+      { command: "channels", description: t.channels },
       { command: "today", description: t.today },
       { command: "schedule", description: t.schedule },
       { command: "football", description: t.cmd.football },

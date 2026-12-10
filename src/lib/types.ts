@@ -75,6 +75,28 @@ export type EventDetailDTO = EventCardDTO & {
   dataAttribution?: string | null;
 };
 
+/** LIVE: verified playable now · UNVERIFIED: authorized, live state not checked yet · OFFLINE: not broadcasting */
+export type ChannelStatus = "LIVE" | "UNVERIFIED" | "OFFLINE";
+
+export type ChannelDTO = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  sport: { slug: string; name: string; icon: string | null };
+  logoUrl: string | null;
+  country: string;
+  language: string;
+  officialUrl: string;
+  providerName: string;
+  /** "YouTube", "Twitch", "HLS" … */
+  format: string;
+  rights: "OFFICIAL_EMBED" | "LICENSED";
+  status: ChannelStatus;
+  lastVerifiedAt: string | null;
+  lastPlayedAt: string | null;
+};
+
 export type PlaybackDTO = {
   sourceId: string;
   label: string;

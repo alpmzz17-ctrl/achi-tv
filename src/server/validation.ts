@@ -69,6 +69,24 @@ export const profileSchema = z
   })
   .partial();
 export const markReadSchema = z.object({ ids: z.union([z.array(id).max(200), z.literal("all")]) });
+export const liveChannelInput = z.object({
+  slug: z.string().trim().min(2).max(80).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "lowercase letters, digits and dashes"),
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(1000).nullable().optional(),
+  sportId: id,
+  logoUrl: httpUrl.nullable().optional().or(z.literal("")),
+  logoSource: z.string().trim().max(300).nullable().optional(),
+  country: z.string().trim().regex(/^([A-Za-z]{2}|INT)$/, "ISO country code or INT"),
+  language: z.string().trim().regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/, "e.g. en, tr, pt-BR"),
+  officialUrl: httpUrl,
+  youtubeChannelId: z.string().trim().regex(/^UC[A-Za-z0-9_-]{22}$/, "YouTube channel id (UC…)").nullable().optional().or(z.literal("")),
+  sourceId: optionalId.or(z.literal("")),
+  rights: z.enum(["OFFICIAL_EMBED", "LICENSED", "PENDING", "REJECTED"]),
+  rightsNote: z.string().trim().max(1000).nullable().optional(),
+  isPublished: z.boolean().default(false),
+  sortOrder: z.number().int().min(0).max(10_000).default(0),
+});
+
 export const playbackErrorSchema = z.object({ sourceId: optionalId, code: z.string().min(1).max(80), message: z.string().max(500).optional() });
 export const viewSchema = z.object({ sourceId: optionalId });
 

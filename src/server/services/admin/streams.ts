@@ -7,7 +7,7 @@ import type { Prisma, StreamSource } from "@/generated/prisma/client";
 import type { licenseInput, streamSourceInput } from "../../validation";
 import { maskUrl, upstreamUrl } from "../../streams/providers";
 import { checkSource } from "../../streams/health";
-import { cloudflareVideo, embedHostAllowed, loadPrivateKey, muxPlaybackId, youtubeEmbedUrl } from "../../streams/video-providers";
+import { cloudflareVideo, embedHostAllowed, isTwitchUrl, loadPrivateKey, muxPlaybackId, youtubeEmbedUrl } from "../../streams/video-providers";
 import { audit } from "../audit";
 
 type Actor = { id: string; ip?: string | null };
@@ -110,7 +110,7 @@ function validateKind(input: SourceInput, hasStoredSecret: boolean) {
   }
   if (input.kind === "EMBED") {
     if (!input.url.startsWith("https://")) fail("Embed URL must use https");
-    if (!embedHostAllowed(input.url)) fail(`Host ${new URL(input.url).hostname} is not in EMBED_ALLOWED_HOSTS — add the licensed provider's player host to that environment variable first`);
+    if (!isTwitchUrl(input.url) && !embedHostAllowed(input.url)) fail(`Host ${new URL(input.url).hostname} is not in EMBED_ALLOWED_HOSTS — add the licensed provider's player host to that environment variable first`);
   }
 }
 

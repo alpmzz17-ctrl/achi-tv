@@ -47,6 +47,7 @@ export function SiteFooter({ t, sports, footerLinks, socialLinks, contactEmail, 
           <p className="eyebrow mb-4">ACHİ TV</p>
           <ul className="space-y-2.5 text-sm">
             <li><Link href="/live" className="text-fg/75 hover:text-white">{t.nav.live}</Link></li>
+              <li><Link href="/channels" className="text-fg/75 hover:text-white">{t.nav.channels}</Link></li>
             <li><Link href="/schedule" className="text-fg/75 hover:text-white">{t.nav.schedule}</Link></li>
             <li><Link href="/pages/about" className="text-fg/75 hover:text-white">{t.footer.about}</Link></li>
             <li><Link href="/pages/contact" className="text-fg/75 hover:text-white">{t.footer.contact}</Link></li>

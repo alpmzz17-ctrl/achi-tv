@@ -2,7 +2,8 @@
 
 > **Updated 2026-12-11:** the current status is in [`SPORTS_DATA_AUDIT.md`](SPORTS_DATA_AUDIT.md)
 > (OpenLigaDB added), [`VIDEO_STREAMING_AUDIT.md`](VIDEO_STREAMING_AUDIT.md) (official channels, live
-> verification, playback tests) and [`SPORTS_ASSETS_AUDIT.md`](SPORTS_ASSETS_AUDIT.md). This file keeps
+> verification, playback tests), [`LIVE_CHANNELS_AUDIT.md`](LIVE_CHANNELS_AUDIT.md) (PANDA TV, IPTV
+> projects, 24/7 channels) and [`SPORTS_ASSETS_AUDIT.md`](SPORTS_ASSETS_AUDIT.md). This file keeps
 > the per-provider details (endpoints, limits, licences) from the first check.
 
 Checked on **2026-12-10**. Every "tested" mark below comes from a real request made that day from

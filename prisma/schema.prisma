@@ -216,6 +216,7 @@ model SportCategory {
   subscriptions NotificationSubscription[]
   announcements Announcement[]
   feeds         DataFeed[]
+  channels      LiveChannel[]
 
   @@index([isActive, sortOrder])
 }
@@ -464,8 +465,55 @@ model StreamSource {
   healthChecks   StreamHealthCheck[]
   playbackErrors PlaybackError[]
   views          ViewHistory[]
+  channel        LiveChannel?
 
   @@index([isEnabled, health])
+}
+
+/// Who authorized a 24/7 live channel for ACHİ TV.
+enum ChannelRights {
+  OFFICIAL_EMBED // the rights holder publishes it on its own channel with embedding enabled (YouTube / Twitch player, unmodified)
+  LICENSED // contract / written permission with the rights holder or distributor (reference on the source licence)
+  PENDING // evaluated, permission not confirmed: never shown publicly
+  REJECTED // not authorized (e.g. unlicensed IPTV relay): never shown publicly
+}
+
+/// A 24/7 live sports channel (as opposed to a one-off event broadcast). Playback goes through its
+/// StreamSource, so licences, health checks and the player are shared with event streams.
+model LiveChannel {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  name             String
+  description      String?
+  sportId          String
+  sport            SportCategory @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  /// Official channel logo (the broadcaster's own avatar / mark) and where it was taken from
+  logoUrl          String?
+  logoSource       String?
+  /// ISO-3166 alpha-2, or "INT"
+  country          String        @default("INT")
+  /// BCP-47 language code, e.g. "en", "tr"
+  language         String        @default("en")
+  /// The broadcaster's official page for this channel
+  officialUrl      String
+  /// YouTube channel id (UC…): lets the worker follow the channel when its 24/7 stream restarts
+  youtubeChannelId String?
+  sourceId         String?       @unique
+  source           StreamSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  rights           ChannelRights @default(PENDING)
+  rightsNote       String?
+  isPublished      Boolean       @default(false)
+  sortOrder        Int           @default(0)
+  /// Last time the source was verified live by a health check
+  lastVerifiedAt   DateTime?
+  /// Last time a viewer's player actually started playback
+  lastPlayedAt     DateTime?
+  viewCount        Int           @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([isPublished, rights])
+  @@index([sportId])
 }
 
 /// Distribution-rights record. A source can only be played while at least one license is valid.

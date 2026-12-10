@@ -142,6 +142,7 @@ export function SiteHeader({ sports }: { sports: SportDTO[] }) {
   const links = [
     { href: "/", label: t.nav.home },
     { href: "/live", label: t.nav.live, live: true },
+    { href: "/channels", label: t.nav.channels },
     { href: "/schedule", label: t.nav.schedule },
     { href: "/sport/football", label: t.nav.football },
     { href: "/sport/ufc", label: t.nav.ufc },

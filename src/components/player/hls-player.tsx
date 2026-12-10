@@ -23,7 +23,21 @@ const STALL_TIMEOUT_MS = 30_000;
  * with native HLS (Safari/iOS) or hls.js, detects fatal errors and stalls, retries the same source
  * with backoff, then reports the failure and fails over to the next backup source.
  */
-export function HlsPlayer({ eventId, sources, preview = false, poster }: { eventId: string; sources: SourceSummaryDTO[]; preview?: boolean; poster?: React.ReactNode }) {
+export function HlsPlayer({
+  eventId,
+  sources,
+  preview = false,
+  poster,
+  apiBase,
+}: {
+  eventId: string;
+  sources: SourceSummaryDTO[];
+  preview?: boolean;
+  poster?: React.ReactNode;
+  /** Endpoint prefix for playback / playback-error / view (24/7 channels use /api/channels/<slug>). */
+  apiBase?: string;
+}) {
+  const base = apiBase ?? `/api/events/${eventId}`;
   const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -59,9 +73,9 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
 
   const report = useCallback(
     (code: string, msg?: string) => {
-      void api(`/api/events/${eventId}/playback-error`, { method: "POST", json: { sourceId, code, message: msg?.slice(0, 480) } }).catch(() => {});
+      void api(`${base}/playback-error`, { method: "POST", json: { sourceId, code, message: msg?.slice(0, 480) } }).catch(() => {});
     },
-    [eventId, sourceId],
+    [base, sourceId],
   );
 
   const failover = useCallback(() => {
@@ -107,7 +121,7 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
         const qs = new URLSearchParams();
         if (id) qs.set("source", id);
         if (preview) qs.set("preview", "1");
-        pb = (await api<PlaybackDTO>(`/api/events/${eventId}/playback?${qs}`)).data;
+        pb = (await api<PlaybackDTO>(`${base}/playback?${qs}`)).data;
         setPlayback(pb);
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) return setState("auth");
@@ -121,7 +135,7 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
         setState("embed");
         if (!viewSent.current) {
           viewSent.current = true;
-          void api(`/api/events/${eventId}/view`, { method: "POST", json: { sourceId: id } }).catch(() => {});
+          void api(`${base}/view`, { method: "POST", json: { sourceId: id } }).catch(() => {});
         }
         return;
       }
@@ -168,7 +182,7 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
         await video.play().catch(() => setState("paused"));
       }
     },
-    [destroy, eventId, failover, preview, report],
+    [base, destroy, failover, preview, report],
   );
 
   useEffect(() => {
@@ -206,7 +220,7 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
     setState("playing");
     if (!viewSent.current) {
       viewSent.current = true;
-      void api(`/api/events/${eventId}/view`, { method: "POST", json: { sourceId } }).catch(() => {});
+      void api(`${base}/view`, { method: "POST", json: { sourceId } }).catch(() => {});
     }
   };
 

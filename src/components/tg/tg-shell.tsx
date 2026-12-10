@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, Heart, House, Radio, Send, UserRound } from "lucide-react";
+import { CalendarDays, Heart, House, Radio, Send, Tv, UserRound } from "lucide-react";
 import { useI18n, useSession } from "@/components/providers";
 import { BrandMark } from "@/components/brand";
 import { Spinner } from "@/components/ui/feedback";
@@ -71,7 +71,7 @@ export function TgShell({ children, botUsername }: { children: React.ReactNode; 
   useEffect(() => {
     const app = state.app;
     if (!app) return;
-    const root = ["/tg", "/tg/live", "/tg/schedule", "/tg/favorites", "/tg/profile"].includes(pathname);
+    const root = ["/tg", "/tg/live", "/tg/channels", "/tg/schedule", "/tg/favorites", "/tg/profile"].includes(pathname);
     const onBack = () => router.back();
     if (root) app.BackButton.hide();
     else {
@@ -84,6 +84,7 @@ export function TgShell({ children, botUsername }: { children: React.ReactNode; 
   const nav = [
     { href: "/tg", label: t.tg.home, icon: House },
     { href: "/tg/live", label: t.tg.live, icon: Radio },
+    { href: "/tg/channels", label: t.tg.channels, icon: Tv },
     { href: "/tg/schedule", label: t.tg.schedule, icon: CalendarDays },
     { href: "/tg/favorites", label: t.tg.favorites, icon: Heart },
     { href: "/tg/profile", label: t.tg.profile, icon: UserRound },
@@ -114,7 +115,7 @@ export function TgShell({ children, botUsername }: { children: React.ReactNode; 
           style={{ paddingBottom: "max(var(--tg-safe-area-inset-bottom, 0px), env(safe-area-inset-bottom))" }}
           aria-label="Mini App"
         >
-          <ul className="mx-auto grid max-w-lg grid-cols-5">
+          <ul className="mx-auto grid max-w-lg grid-cols-6">
             {nav.map(({ href, label, icon: Icon }) => (
               <li key={href}>
                 <Link

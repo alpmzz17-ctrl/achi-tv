@@ -3,6 +3,7 @@ import { env } from "@/server/env";
 import { logger } from "@/server/logger";
 import { syncAssetRegistry } from "@/server/assets/sync";
 import { discoverOfficialBroadcasts } from "@/server/streams/official-channels";
+import { syncChannelHealth } from "@/server/services/channels";
 import { runAutoStatus, runCleanup, runDataSync, runHealthChecks, runScheduledAnnouncements, runStartingSoon, runTelegramDelivery } from "./jobs";
 
 const LOCK_KEY = 772_031_337; // shared by every worker instance (standalone or embedded in the web app)
@@ -60,6 +61,8 @@ export async function startWorkerLoop(): Promise<() => Promise<void>> {
         if (Date.now() - lastHealth > e.STREAM_HEALTH_INTERVAL_SECONDS * 1000) {
           lastHealth = Date.now();
           await timed("streamHealth", () => runHealthChecks());
+          // stamp verified channels; follow YouTube 24/7 streams that restarted under a new id
+          await timed("channelHealth", () => syncChannelHealth());
         }
         // every 10 min: official free broadcasts (YouTube Data API; skipped without YOUTUBE_API_KEY)
         if (e.YOUTUBE_API_KEY && Date.now() - lastDiscovery > 10 * 60 * 1000) {
