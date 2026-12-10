@@ -82,17 +82,25 @@ export function HomeHero({ event }: { event: EventCardDTO | null }) {
             </span>
           </div>
           <h1 className="mt-4 max-w-3xl font-display text-4xl font-black leading-[1.04] tracking-tight text-white md:text-6xl">{event.title}</h1>
+          {/* score on phones/tablets (the competitors panel on the right is desktop-only) */}
+          {home && away && showScore && home.score != null && away.score != null ? (
+            <p className="mt-3 flex items-baseline gap-3 font-display text-3xl font-black tabular-nums text-white lg:hidden">
+              {home.score} : {away.score}
+              {live && event.statusDetail ? <span className="text-base font-bold text-live">{event.statusDetail}</span> : null}
+            </p>
+          ) : null}
           <p className="mt-4 text-sm text-fg/75 md:text-base">
             <EventTime iso={event.startsAt} />
           </p>
           {!live && event.status === "SCHEDULED" ? <Countdown iso={event.startsAt} variant="blocks" className="mt-6" /> : null}
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            {live ? (
+            {/* "Watch" only when a licensed, enabled stream source is attached (hasStream) */}
+            {live && event.hasStream ? (
               <Link href={`/events/${event.slug}`} className={buttonClass("live", "lg")}>
                 <Play className="size-4 fill-current" />
                 {t.common.watchNow}
               </Link>
-            ) : (
+            ) : live ? null : (
               <ReminderButton eventId={event.id} />
             )}
             <Link href={`/events/${event.slug}`} className={buttonClass("outline", "lg")}>

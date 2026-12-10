@@ -570,9 +570,7 @@ const tr: AdminMessages = {
   "paid plan": "ücretli plan",
   "API key configured (FOOTBALL_DATA_API_KEY).": "API anahtarı yapılandırıldı (FOOTBALL_DATA_API_KEY).",
   "Not configured — register for a free key and set FOOTBALL_DATA_API_KEY.": "Yapılandırılmadı — ücretsiz anahtar için kaydolun ve FOOTBALL_DATA_API_KEY'i ayarlayın.",
-  "Public test key 123: 30 requests/minute, list endpoints truncated (1 next + 1 previous event per league).": "Herkese açık test anahtarı 123: dakikada 30 istek, listeler kısaltılmış (lig başına 1 sonraki + 1 önceki etkinlik).",
   "Premium from $9/month: 100 requests/minute, 20 next/previous per league, full seasons, v2 livescores every 2 minutes.": "Premium aylık 9 $'dan: dakikada 100 istek, lig başına 20 sonraki/önceki, tam sezonlar, 2 dakikada bir v2 canlı skorlar.",
-  "Free key returns only the next and the previous event of each league.": "Ücretsiz anahtar her ligin yalnızca sonraki ve önceki etkinliğini döndürür.",
   "Livescores require premium.": "Canlı skorlar premium gerektirir.",
   "Free key: only the next and the previous event of the league are returned.": "Ücretsiz anahtar: ligin yalnızca sonraki ve önceki etkinliği döndürülür.",
   "Premium key configured (THESPORTSDB_API_KEY).": "Premium anahtar yapılandırıldı (THESPORTSDB_API_KEY).",
@@ -645,6 +643,13 @@ const tr: AdminMessages = {
   "Entity": "Varlık",
   "Source and licence": "Kaynak ve lisans",
   "No assets match. Press Re-check all to build the registry.": "Eşleşen görsel yok. Kaydı oluşturmak için Tümünü yeniden kontrol et'e basın.",
+  "No key: 4 requests/second burst, 500 requests/hour. Full Formula 1 calendar and results.": "Anahtar gerekmez: saniyede 4, saatte 500 istek. Formula 1'in tam takvimi ve sonuçları.",
+  "No paid tier. Data licence CC BY-NC-SA 4.0: commercial use needs permission.": "Ücretli plan yok. Veri lisansı CC BY-NC-SA 4.0: ticari kullanım için izin gerekir.",
+  "No live timing: races switch to finished after the expected race length.": "Canlı zamanlama yok: yarışlar beklenen süreden sonra bitti olarak işaretlenir.",
+  "Non-commercial data licence (CC BY-NC-SA 4.0).": "Ticari olmayan veri lisansı (CC BY-NC-SA 4.0).",
+  "No key needed.": "Anahtar gerekmez.",
+  "Public test key 123: 30 requests/minute. Next/previous lists are truncated to one event, so the full upcoming and last round are loaded per league.": "Herkese açık test anahtarı 123: dakikada 30 istek. Sonraki/önceki listeler tek etkinliğe kısaltılır, bu yüzden her ligin sıradaki ve son haftası tam olarak yüklenir.",
+  "Free key: full rounds for leagues; cups, fight cards and tournaments get only the next and the previous event.": "Ücretsiz anahtar: ligler için tam haftalar; kupalar, dövüş geceleri ve turnuvalar için yalnızca sonraki ve önceki etkinlik.",
 };
 
 export default tr;

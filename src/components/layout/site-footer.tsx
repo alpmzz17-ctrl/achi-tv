@@ -13,7 +13,7 @@ export function SiteFooter({ t, sports, footerLinks, socialLinks, contactEmail, 
     <footer className="mt-24 border-t border-line bg-ink-950">
       <div className="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <BrandMark />
+          <BrandMark size="lg" />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">{t.meta.tagline}</p>
           <p className="mt-3 max-w-xs text-xs leading-relaxed text-subtle">{t.footer.licensed}</p>
           <div className="mt-5 flex flex-wrap gap-2">

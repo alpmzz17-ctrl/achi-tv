@@ -7,7 +7,7 @@ export default async function NotFound() {
   const { t } = await getI18n();
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
-      <BrandMark />
+      <BrandMark size="xl" />
       <p className="font-display text-7xl font-black tracking-tight text-white/90">404</p>
       <div>
         <h1 className="font-display text-2xl font-bold text-white">{t.common.notFound}</h1>

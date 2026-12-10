@@ -106,7 +106,7 @@ const en = {
   },
   live: {
     title: "Live events",
-    subtitle: "Everything streaming right now on ACHİ TV",
+    subtitle: "Matches and events in progress right now",
     searchPlaceholder: "Search live events",
     empty: "No live events match your filters.",
     alsoUpcoming: "Starting soon",

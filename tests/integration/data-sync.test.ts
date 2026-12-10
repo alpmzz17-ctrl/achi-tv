@@ -52,7 +52,8 @@ describe("sports-data sync", () => {
     const feed = await makeFeed();
     const first = fakeTsdb([tsdbEvent(id)]);
     const r1 = await syncFeed(feed.id, { fetchImpl: first.impl });
-    expect(r1).toMatchObject({ ok: true, fetched: 1, created: 1, updated: 0, requests: 2 });
+    // next + past + the full round of the next/past event (same round here)
+    expect(r1).toMatchObject({ ok: true, fetched: 1, created: 1, updated: 0, requests: 3 });
     expect(first.calls.every((u) => u.startsWith("https://www.thesportsdb.com/api/v1/json/123/"))).toBe(true);
 
     const event = await prisma.event.findUniqueOrThrow({
@@ -78,7 +79,7 @@ describe("sports-data sync", () => {
 
     const runs = await prisma.dataSyncRun.findMany({ where: { feedId: feed.id } });
     expect(runs).toHaveLength(2);
-    expect(runs.every((r) => r.ok && r.requests === 2)).toBe(true);
+    expect(runs.every((r) => r.ok && r.requests === 3)).toBe(true);
   });
 
   it("notifies event subscribers when an imported match goes live, but not whole-sport followers", async () => {

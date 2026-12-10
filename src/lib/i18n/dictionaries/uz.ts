@@ -107,9 +107,9 @@ const uz: Dictionary = {
     emptyBody: "ACHİ TV jamoasi eʼlon qilgan oʻyinlar shu yerda paydo boʻladi.",
   },
   live: {
-    title: "Jonli efirlar",
-    subtitle: "ACHİ TV’da hozir efirda boʻlgan barcha oʻyinlar",
-    searchPlaceholder: "Jonli efirlarni qidirish",
+    title: "Jonli oʻyinlar",
+    subtitle: "Hozir davom etayotgan oʻyinlar va tadbirlar",
+    searchPlaceholder: "Jonli oʻyinlarni qidirish",
     empty: "Filtrlaringizga mos jonli efir yoʻq.",
     alsoUpcoming: "Tez orada boshlanadi",
   },

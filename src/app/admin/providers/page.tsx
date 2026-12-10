@@ -129,7 +129,12 @@ export default async function ProvidersPage() {
                 ))}
               </ul>
               <p className="text-xs text-muted">
-                Env: <code className="font-mono text-fg">{p.keyEnv}</code> · {at("last 24 h: {requests} requests in {runs} runs", { requests: p.requests24h, runs: p.runs24h })}
+                {p.keyEnv ? (
+                  <>
+                    Env: <code className="font-mono text-fg">{p.keyEnv}</code> ·{" "}
+                  </>
+                ) : null}
+                {at("last 24 h: {requests} requests in {runs} runs", { requests: p.requests24h, runs: p.runs24h })}
                 {p.dailyRequestBudget ? ` ${at("(budget {n}/day)", { n: p.dailyRequestBudget })}` : ""}
               </p>
               <div className="flex flex-wrap gap-3 text-xs font-semibold">

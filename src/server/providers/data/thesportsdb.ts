@@ -107,9 +107,9 @@ export const theSportsDbProvider: SportsDataProvider = {
     keyRequired: false,
     sports: ["football", "ufc", "tennis", "basketball", "formula-1", "boxing", "volleyball", "other"],
     dataTypes: ["fixtures", "results", "teams", "logos", "livescores (premium)"],
-    freeTier: msg("Public test key 123: 30 requests/minute, list endpoints truncated (1 next + 1 previous event per league)."),
+    freeTier: msg("Public test key 123: 30 requests/minute. Next/previous lists are truncated to one event, so the full upcoming and last round are loaded per league."),
     paidTier: msg("Premium from $9/month: 100 requests/minute, 20 next/previous per league, full seasons, v2 livescores every 2 minutes."),
-    limitations: [msg("No video."), msg("Free key returns only the next and the previous event of each league."), msg("Livescores require premium.")],
+    limitations: [msg("No video."), msg("Free key: full rounds for leagues; cups, fight cards and tournaments get only the next and the previous event."), msg("Livescores require premium.")],
     minIntervalMinutes: 5,
     attribution: "Sports data: TheSportsDB.com",
   },
@@ -153,7 +153,24 @@ export const theSportsDbProvider: SportsDataProvider = {
       requests += 2;
       add(next.events);
       add(past.events);
-      if (!premium) warnings.push(msg("Free key: only the next and the previous event of the league are returned."));
+      // The free key truncates list endpoints to one event, but eventsround returns the whole round:
+      // load the upcoming and the last matchday in full (league competitions with numbered rounds).
+      const rounds = new Map<string, string>();
+      for (const e of [...(next.events ?? []), ...(past.events ?? [])]) {
+        const r = Number(e?.intRound);
+        if (e?.strSeason && Number.isInteger(r) && r > 0 && r < 100) rounds.set(`${e.strSeason}|${r}`, e.strSeason);
+      }
+      for (const [k, season] of rounds) {
+        const r = k.split("|")[1];
+        try {
+          const round = await getJson<{ events?: TsdbEvent[] | null }>("thesportsdb", ctx.fetch, `${BASE}/v1/json/${key}/eventsround.php?id=${league}&r=${r}&s=${encodeURIComponent(season)}`);
+          requests++;
+          add(round.events);
+        } catch (err) {
+          warnings.push(`Round ${r}: ${(err as Error).message}`);
+        }
+      }
+      if (!premium && !rounds.size) warnings.push(msg("Free key: only the next and the previous event of the league are returned."));
     }
 
     if (premium) {

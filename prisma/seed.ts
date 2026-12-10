@@ -11,6 +11,8 @@ import { encrypt } from "../src/server/crypto";
 import { SYSTEM_ROLES } from "../src/server/auth/rbac";
 import { hashPassword } from "../src/server/auth/password";
 import { PAGES } from "./seed-content";
+import { theSportsDbProvider } from "../src/server/providers/data/thesportsdb";
+import { jolpicaProvider } from "../src/server/providers/data/jolpica";
 
 const SPORTS = [
   { slug: "football", icon: "football", accent: "#2F7BFF", names: { uz: "Futbol", tr: "Futbol", en: "Football", ru: "Футбол" } },
@@ -221,9 +223,38 @@ async function seedBootstrapAdmins() {
   }
 }
 
+/**
+ * First deployment only: subscribe to the real data feeds so the site shows actual fixtures without a
+ * manual admin step. Runs once (flag "feeds.bootstrapped"); feeds an admin deletes later are not
+ * re-created. Formula 1 comes from Jolpica-F1 (full calendar) instead of TheSportsDB (one event).
+ */
+async function seedDefaultFeeds() {
+  const flag = await prisma.systemSetting.findUnique({ where: { key: "feeds.bootstrapped" } });
+  if (flag) return;
+  if ((await prisma.dataFeed.count()) === 0) {
+    const sports = new Map((await prisma.sportCategory.findMany({ select: { id: true, slug: true } })).map((s) => [s.slug, s.id]));
+    const feeds = [
+      ...theSportsDbProvider.presets
+        .filter((p) => p.sport !== "formula-1")
+        .map((p) => ({ name: p.name, provider: "thesportsdb", competitionRef: p.ref, sport: p.sport, syncIntervalMinutes: 60, liveIntervalMinutes: 5, daysBack: 7, daysAhead: 21 })),
+      ...jolpicaProvider.presets.map((p) => ({ name: p.name, provider: "jolpica", competitionRef: p.ref, sport: p.sport, syncIntervalMinutes: 360, liveIntervalMinutes: 60, daysBack: 14, daysAhead: 60 })),
+    ];
+    let n = 0;
+    for (const { sport, ...f } of feeds) {
+      const sportId = sports.get(sport);
+      if (!sportId) continue;
+      await prisma.dataFeed.create({ data: { ...f, sportId } });
+      n++;
+    }
+    console.log(`✓ default data feeds (${n})`);
+  }
+  await prisma.systemSetting.create({ data: { key: "feeds.bootstrapped", value: { at: new Date().toISOString() } } });
+}
+
 async function main() {
   await seedReference();
   await seedBootstrapAdmins();
+  await seedDefaultFeeds();
   if (process.argv.includes("--with-samples")) {
     if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed sample data in production");
     await seedSamples();

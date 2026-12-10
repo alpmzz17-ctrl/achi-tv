@@ -61,9 +61,27 @@ duotone layer; one stroke family (Phosphor) is used for every sport so the set s
 
 ## Brand mark
 
-`src/components/brand.tsx` is a **temporary** typographic mark (play glyph + wordmark) because no
-official ACHİ TV logo file was supplied. Replace it with the final logo by putting the files in
-`public/assets/logo/` and updating `BrandMark`.
+The official ACHİ TV logo was supplied by the owner on 2026-12-10 (circular "ACHİ TV LIVE" badge,
+1254×1254 PNG). It is stored **unchanged** as `public/brand/achi-tv-logo.png`
+(SHA-256 `1822b4f3aff77cfb9d84d6f6db8a288e4ee48eb879562b283418c40727032be2`).
+
+`scripts/assets/brand-logo.mjs` writes downscaled copies of that same file. Only the pixel size
+changes; nothing is cropped, recoloured or redrawn.
+
+| File | Size | Used for |
+|---|---|---|
+| `achi-tv-logo-160.webp` | 160 px | Header, footer, admin, Mini App (`BrandLogo` ≤ 80 px) |
+| `achi-tv-logo-384.webp` | 384 px | Loading screens, 404 (`BrandLogo` > 80 px) |
+| `achi-tv-logo-512.png` | 512 px | Open Graph image; Telegram bot profile photo (upload via @BotFather → /setuserpic) |
+| `achi-tv-logo-192.png` | 192 px | Android / PWA icon |
+| `apple-touch-icon.png` | 180 px | iOS home-screen icon |
+| `favicon-32.png`, `favicon-48.png` | 32 / 48 px | Browser favicon |
+
+`src/components/brand.tsx` (`BrandLogo`, `BrandMark`) renders the logo everywhere. The temporary
+play-glyph mark and `public/icon.svg` were removed.
+
+The logo artwork shows athletes and third-party marks. Rights to the artwork are held by the
+owner, who supplied it.
 
 ## Animation
 

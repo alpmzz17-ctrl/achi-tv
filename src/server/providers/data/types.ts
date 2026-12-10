@@ -12,7 +12,7 @@ import type { EventStatus } from "@/generated/prisma/client";
  * licensed stream sources (see src/server/streams/providers.ts).
  */
 
-export type ProviderId = "thesportsdb" | "football-data" | "api-sports";
+export type ProviderId = "thesportsdb" | "football-data" | "api-sports" | "jolpica";
 
 /** Local sport category slugs (seeded in prisma/seed.ts). */
 export type SportSlug = "football" | "ufc" | "tennis" | "basketball" | "volleyball" | "boxing" | "formula-1" | "other";

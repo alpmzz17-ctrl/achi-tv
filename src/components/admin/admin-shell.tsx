@@ -56,7 +56,7 @@ export function AdminShell({ permissions, userName, roleName, children }: { perm
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-ink-900 p-4 lg:flex">
         <div className="mb-6 flex items-center gap-2 px-1">
-          <BrandMark href="/admin" />
+          <BrandMark href="/admin" size="md" />
           <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent-300">{t.admin.title}</span>
         </div>
         <div className="flex-1 overflow-y-auto">{nav}</div>

@@ -104,8 +104,8 @@ export function TgShell({ children, botUsername }: { children: React.ReactNode; 
           </div>
         ) : null}
         {state.authError ? <div className="border-b border-danger/30 bg-danger/10 px-4 py-2 text-xs text-danger">{t.tg.authFailed}</div> : null}
-        <header className="flex h-12 items-center justify-between px-4">
-          <BrandMark href="/tg" />
+        <header className="flex h-14 items-center justify-between px-4">
+          <BrandMark href="/tg" size="md" />
           {state.mode === "loading" ? <Spinner label={t.tg.authenticating} /> : null}
         </header>
         <main className="flex-1 px-4 pb-28">{children}</main>

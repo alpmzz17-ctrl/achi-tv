@@ -152,7 +152,7 @@ export function SiteHeader({ sports }: { sports: SportDTO[] }) {
   return (
     <header className={cn("sticky top-0 z-50 border-b transition-colors", scrolled ? "border-line bg-ink-950/85 backdrop-blur-xl" : "border-transparent bg-ink-950/40 backdrop-blur")}>
       <div className="container-page flex h-16 items-center gap-4">
-        <BrandMark />
+        <BrandMark size="md" />
         <nav className="ml-4 hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {links.map((l) => (
             <Link

@@ -570,9 +570,7 @@ const uz: AdminMessages = {
   "paid plan": "pullik tarif",
   "API key configured (FOOTBALL_DATA_API_KEY).": "API kaliti sozlangan (FOOTBALL_DATA_API_KEY).",
   "Not configured — register for a free key and set FOOTBALL_DATA_API_KEY.": "Sozlanmagan — bepul kalit uchun roʻyxatdan oʻting va FOOTBALL_DATA_API_KEY ni oʻrnating.",
-  "Public test key 123: 30 requests/minute, list endpoints truncated (1 next + 1 previous event per league).": "Ochiq test kaliti 123: daqiqasiga 30 soʻrov, roʻyxatlar qisqartirilgan (har bir liga uchun 1 ta keyingi + 1 ta oldingi tadbir).",
   "Premium from $9/month: 100 requests/minute, 20 next/previous per league, full seasons, v2 livescores every 2 minutes.": "Premium oyiga $9 dan: daqiqasiga 100 soʻrov, har bir liga uchun 20 ta keyingi/oldingi, toʻliq mavsumlar, har 2 daqiqada v2 jonli hisoblar.",
-  "Free key returns only the next and the previous event of each league.": "Bepul kalit har bir liganing faqat keyingi va oldingi tadbirini qaytaradi.",
   "Livescores require premium.": "Jonli hisoblar uchun premium kerak.",
   "Free key: only the next and the previous event of the league are returned.": "Bepul kalit: liganing faqat keyingi va oldingi tadbiri qaytariladi.",
   "Premium key configured (THESPORTSDB_API_KEY).": "Premium kalit sozlangan (THESPORTSDB_API_KEY).",
@@ -645,6 +643,13 @@ const uz: AdminMessages = {
   "Entity": "Obyekt",
   "Source and licence": "Manba va litsenziya",
   "No assets match. Press Re-check all to build the registry.": "Mos rasm yoʻq. Reyestrni yaratish uchun «Hammasini qayta tekshirish» tugmasini bosing.",
+  "No key: 4 requests/second burst, 500 requests/hour. Full Formula 1 calendar and results.": "Kalitsiz: soniyasiga 4 ta, soatiga 500 ta soʻrov. Formula 1 ning toʻliq taqvimi va natijalari.",
+  "No paid tier. Data licence CC BY-NC-SA 4.0: commercial use needs permission.": "Pullik tarif yoʻq. Maʼlumotlar litsenziyasi CC BY-NC-SA 4.0: tijoriy foydalanish uchun ruxsat kerak.",
+  "No live timing: races switch to finished after the expected race length.": "Jonli xronometraj yoʻq: poyga kutilgan davomiylikdan keyin tugagan deb belgilanadi.",
+  "Non-commercial data licence (CC BY-NC-SA 4.0).": "Notijoriy maʼlumotlar litsenziyasi (CC BY-NC-SA 4.0).",
+  "No key needed.": "Kalit kerak emas.",
+  "Public test key 123: 30 requests/minute. Next/previous lists are truncated to one event, so the full upcoming and last round are loaded per league.": "Ochiq test kaliti 123: daqiqasiga 30 soʻrov. Keyingi/oldingi roʻyxatlar bitta tadbirgacha qisqartiriladi, shuning uchun har bir liganing navbatdagi va oxirgi turi toʻliq yuklanadi.",
+  "Free key: full rounds for leagues; cups, fight cards and tournaments get only the next and the previous event.": "Bepul kalit: ligalar uchun toʻliq turlar; kuboklar, jang kechalari va turnirlar uchun faqat keyingi va oldingi tadbir.",
 };
 
 export default uz;

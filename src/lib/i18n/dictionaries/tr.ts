@@ -107,9 +107,9 @@ const tr: Dictionary = {
     emptyBody: "ACHİ TV ekibinin yayınladığı etkinlikler burada görünecek.",
   },
   live: {
-    title: "Canlı yayınlar",
-    subtitle: "ACHİ TV’de şu an yayında olan her şey",
-    searchPlaceholder: "Canlı yayınlarda ara",
+    title: "Canlı etkinlikler",
+    subtitle: "Şu anda devam eden maçlar ve etkinlikler",
+    searchPlaceholder: "Canlı etkinliklerde ara",
     empty: "Filtrelerinize uyan canlı yayın yok.",
     alsoUpcoming: "Birazdan başlıyor",
   },

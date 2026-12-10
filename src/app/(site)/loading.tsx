@@ -1,8 +1,12 @@
 import { Skeleton } from "@/components/ui/feedback";
+import { BrandLogo } from "@/components/brand";
 
 export default function Loading() {
   return (
     <div className="container-page space-y-8 py-12" aria-busy="true">
+      <div className="flex justify-center">
+        <BrandLogo size="lg" className="animate-pulse" />
+      </div>
       <Skeleton className="h-10 w-64" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (

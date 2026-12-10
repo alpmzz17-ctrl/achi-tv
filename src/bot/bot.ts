@@ -24,12 +24,16 @@ function appBase() {
   return env().APP_URL.replace(/\/$/, "");
 }
 
-/** Watch button: Mini App (web_app) when https is available, otherwise a regular link, otherwise none. */
-function watchButton(t: BotTexts, slug: string): InlineKeyboardButton | null {
+/**
+ * Event button: Mini App (web_app) when https is available, otherwise a regular link, otherwise none.
+ * It says "Watch" only when the event is in play and has a licensed stream; otherwise "Details".
+ */
+function watchButton(t: BotTexts, slug: string, watchable: boolean): InlineKeyboardButton | null {
+  const text = watchable ? t.watch : t.details;
   const mini = `${miniAppUrl().replace(/\/$/, "")}/events/${slug}`;
-  if (isButtonUrl(mini)) return { text: t.watch, web_app: { url: mini } };
+  if (isButtonUrl(mini)) return { text, web_app: { url: mini } };
   const web = `${appBase()}/events/${slug}`;
-  if (isButtonUrl(web)) return { text: t.watch, url: web };
+  if (isButtonUrl(web)) return { text, url: web };
   return null;
 }
 
@@ -104,9 +108,9 @@ function listKeyboard(events: EventCardDTO[]) {
   return kb;
 }
 
-async function cardKeyboard(ctx: BotContext, e: { id: string; slug: string; title: string }) {
+async function cardKeyboard(ctx: BotContext, e: { id: string; slug: string; title: string; status: EventCardDTO["status"]; hasStream: boolean }) {
   const kb = new InlineKeyboard();
-  const watch = watchButton(ctx.t, e.slug);
+  const watch = watchButton(ctx.t, e.slug, isInPlay(e.status) && e.hasStream);
   if (watch) kb.add(watch).row();
   let saved = false;
   let reminding = false;
@@ -290,7 +294,7 @@ export function createBot(token: string) {
       return ctx.answerCallbackQuery({ text: ctx.t.unavailable });
     }
     await ctx.answerCallbackQuery({ text: ids.has(eventId) ? "✕" : `✓ ${ctx.t.saved}` });
-    const e = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, slug: true, title: true } });
+    const e = await getEventDetail(eventId, ctx.locale);
     if (e) await ctx.editMessageReplyMarkup({ reply_markup: await cardKeyboard(ctx, e) }).catch(() => {});
   });
 
@@ -305,7 +309,7 @@ export function createBot(token: string) {
       return ctx.answerCallbackQuery({ text: ctx.t.unavailable });
     }
     await ctx.answerCallbackQuery({ text: existing ? "✕" : `✓ ${ctx.t.reminding}` });
-    const e = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, slug: true, title: true } });
+    const e = await getEventDetail(eventId, ctx.locale);
     if (e) await ctx.editMessageReplyMarkup({ reply_markup: await cardKeyboard(ctx, e) }).catch(() => {});
   });
 

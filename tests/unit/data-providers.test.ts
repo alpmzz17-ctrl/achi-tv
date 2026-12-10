@@ -185,7 +185,8 @@ describe("provider helpers", () => {
 
   it("documents every provider (env var, limits, attribution, presets)", () => {
     for (const p of Object.values(DATA_PROVIDERS)) {
-      expect(p.info.keyEnv).toMatch(/^[A-Z_]+$/);
+      // keyless providers (Jolpica-F1) have no env var
+      expect(p.info.keyEnv).toMatch(p.info.keyRequired ? /^[A-Z_]+$/ : /^[A-Z_]*$/);
       expect(p.info.freeTier.length).toBeGreaterThan(10);
       expect(p.info.attribution.length).toBeGreaterThan(5);
       expect(p.presets.length).toBeGreaterThan(0);

@@ -107,9 +107,9 @@ const ru: Dictionary = {
     emptyBody: "Здесь появятся события, опубликованные командой ACHİ TV.",
   },
   live: {
-    title: "Прямые трансляции",
-    subtitle: "Всё, что сейчас в эфире ACHİ TV",
-    searchPlaceholder: "Поиск по прямым трансляциям",
+    title: "Live-события",
+    subtitle: "Матчи и события, которые идут прямо сейчас",
+    searchPlaceholder: "Поиск по live-событиям",
     empty: "Нет прямых трансляций по выбранным фильтрам.",
     alsoUpcoming: "Скоро начнутся",
   },

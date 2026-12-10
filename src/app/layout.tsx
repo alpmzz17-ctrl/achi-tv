@@ -17,9 +17,17 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `ACHİ TV — ${t.meta.tagline}`, template: "%s · ACHİ TV" },
     description: t.meta.description,
     applicationName: "ACHİ TV",
-    openGraph: { siteName: "ACHİ TV", type: "website", description: t.meta.description },
+    openGraph: { siteName: "ACHİ TV", type: "website", description: t.meta.description, images: [{ url: "/brand/achi-tv-logo-512.png", width: 512, height: 512, alt: "ACHİ TV" }] },
     twitter: { card: "summary_large_image" },
-    icons: { icon: "/icon.svg" },
+    // the original ACHİ TV logo, downscaled (public/brand)
+    icons: {
+      icon: [
+        { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/brand/favicon-48.png", sizes: "48x48", type: "image/png" },
+        { url: "/brand/achi-tv-logo-192.png", sizes: "192x192", type: "image/png" },
+      ],
+      apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180" }],
+    },
   };
 }
 

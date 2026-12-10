@@ -570,9 +570,7 @@ const ru: AdminMessages = {
   "paid plan": "платный тариф",
   "API key configured (FOOTBALL_DATA_API_KEY).": "API-ключ настроен (FOOTBALL_DATA_API_KEY).",
   "Not configured — register for a free key and set FOOTBALL_DATA_API_KEY.": "Не настроено — получите бесплатный ключ и задайте FOOTBALL_DATA_API_KEY.",
-  "Public test key 123: 30 requests/minute, list endpoints truncated (1 next + 1 previous event per league).": "Публичный тестовый ключ 123: 30 запросов в минуту, списки урезаны (1 следующее + 1 предыдущее событие на лигу).",
   "Premium from $9/month: 100 requests/minute, 20 next/previous per league, full seasons, v2 livescores every 2 minutes.": "Premium от $9 в месяц: 100 запросов в минуту, 20 следующих/предыдущих на лигу, полные сезоны, livescore v2 каждые 2 минуты.",
-  "Free key returns only the next and the previous event of each league.": "Бесплатный ключ возвращает только следующее и предыдущее событие каждой лиги.",
   "Livescores require premium.": "Для livescore нужен premium.",
   "Free key: only the next and the previous event of the league are returned.": "Бесплатный ключ: возвращаются только следующее и предыдущее событие лиги.",
   "Premium key configured (THESPORTSDB_API_KEY).": "Premium-ключ настроен (THESPORTSDB_API_KEY).",
@@ -645,6 +643,13 @@ const ru: AdminMessages = {
   "Entity": "Объект",
   "Source and licence": "Источник и лицензия",
   "No assets match. Press Re-check all to build the registry.": "Ничего не найдено. Нажмите «Перепроверить все», чтобы построить реестр.",
+  "No key: 4 requests/second burst, 500 requests/hour. Full Formula 1 calendar and results.": "Без ключа: до 4 запросов в секунду, 500 в час. Полный календарь и результаты Формулы 1.",
+  "No paid tier. Data licence CC BY-NC-SA 4.0: commercial use needs permission.": "Платного тарифа нет. Лицензия данных CC BY-NC-SA 4.0: для коммерческого использования нужно разрешение.",
+  "No live timing: races switch to finished after the expected race length.": "Нет живого хронометража: гонка считается завершённой по истечении обычной длительности.",
+  "Non-commercial data licence (CC BY-NC-SA 4.0).": "Некоммерческая лицензия данных (CC BY-NC-SA 4.0).",
+  "No key needed.": "Ключ не нужен.",
+  "Public test key 123: 30 requests/minute. Next/previous lists are truncated to one event, so the full upcoming and last round are loaded per league.": "Публичный тестовый ключ 123: 30 запросов в минуту. Списки следующих/прошлых событий урезаны до одного, поэтому для каждой лиги загружаются целиком ближайший и последний туры.",
+  "Free key: full rounds for leagues; cups, fight cards and tournaments get only the next and the previous event.": "Бесплатный ключ: для лиг — полные туры; для кубков, турниров и боёв — только следующее и предыдущее событие.",
 };
 
 export default ru;

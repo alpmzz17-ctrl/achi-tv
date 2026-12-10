@@ -6,7 +6,26 @@ const TIMEOUT_MS = 15_000;
  * GET + JSON with a timeout. Errors never include the request URL or headers, because some
  * providers put the API key in the URL path (TheSportsDB) and it must not reach logs or the UI.
  */
+/** Minimum spacing between two requests to one provider (free-tier rate limits). */
+const MIN_SPACING_MS: Partial<Record<ProviderId, number>> = {
+  thesportsdb: 2_200, // 30 requests/minute on the free key
+  "football-data": 6_500, // 10 requests/minute on the free plan
+  jolpica: 400, // 4/s burst, 500/hour sustained
+};
+const nextSlot = new Map<ProviderId, number>();
+
+/** Waits for this provider's next free request slot (real network only; tests pass a stub fetch). */
+async function pace(provider: ProviderId, fetchImpl: typeof fetch) {
+  const gap = MIN_SPACING_MS[provider];
+  if (!gap || fetchImpl !== globalThis.fetch) return;
+  const now = Date.now();
+  const at = Math.max(now, nextSlot.get(provider) ?? 0);
+  nextSlot.set(provider, at + gap);
+  if (at > now) await new Promise((r) => setTimeout(r, at - now));
+}
+
 export async function getJson<T>(provider: ProviderId, fetchImpl: typeof fetch, url: string, headers: Record<string, string> = {}): Promise<T> {
+  await pace(provider, fetchImpl);
   let res: Response;
   try {
     res = await fetchImpl(url, { headers: { accept: "application/json", "user-agent": "ACHI-TV/1.0 (+sports schedule sync)", ...headers }, signal: AbortSignal.timeout(TIMEOUT_MS) });

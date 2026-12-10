@@ -120,6 +120,7 @@ has no freely licensed one. It stays a placeholder until the club supplies a fil
 | Phosphor Icons / Lucide | Sport glyphs and UI icons | **Licensed** — MIT / ISC. |
 | TheSportsDB | 15 competition badges, 37 club crests | **Official marks, permission not on file.** The files are the genuine club/league logos, matched by provider id. TheSportsDB's terms say its Creative Commons licence "does not relicense third-party photographs, logos", grant no trademark rights, and require logos to be used "as is". The free key is for development; a public or commercial site needs a paid TheSportsDB plan. Every row is marked `TRADEMARK_UNCLEARED` in the registry. |
 | football-data.org, API-SPORTS | Crests when those feeds are used | **Permission not on file.** football-data.org publishes no crest terms (its terms page returns 404); the API-SPORTS terms page could not be reached (403). |
+| ACHİ TV logo (`public/brand/`) | Header, footer, admin, Mini App, favicon / app icons, loading screens, 404, Open Graph | **Supplied by the owner** (2026-12-10) as the official logo. Stored byte-for-byte (SHA-256 `1822b4f3…032be2`); other files are downscaled copies only. The artwork contains athletes' likenesses and third-party marks; the owner holds the rights to it. |
 | Wikimedia Commons (via Wikidata P18 / P154) | Athlete photos and the few club/league logos hosted there | **Open licence** (CC BY, CC BY-SA, CC0, public domain). Non-commercial and no-derivatives licences are rejected. Author and licence are stored and shown on `/credits`. Most club crests are **not** on Commons (Arsenal and Manchester United have no free logo file), so Commons is mainly a source of athlete photos. |
 
 **What "official" means here.** Club crests and league logos are trademarks. They may appear only to
@@ -161,7 +162,10 @@ any image in one step.
    deployment is waiting for GitHub access). After deployment, open Admin → Logos and images →
    **Re-check all**, or wait for the daily job, and review the "Permission not on file" and
    "Broken" filters.
-5. **Brand mark.** The ACHİ TV logo is still the temporary typographic mark (see `ASSETS.md`).
+5. **Brand mark — done.** The owner-supplied original logo replaced the temporary mark on
+   2026-12-10 (see the sources table above and `ASSETS.md`). The **bot profile photo** must be
+   uploaded by the owner through @BotFather (`/setuserpic`, file `public/brand/achi-tv-logo-512.png`).
+   This project does not set it through the Bot API.
 6. **Telegram bot.** It sends text only, with no images, so it has nothing to audit. If photo
    messages are added, use the same resolver.
-7. **Fictional seed data.** Remove it, or keep it unpublished, before launch.
+7. **Fictional seed data.** Production never loads it (`prisma/seed.ts` refuses `--with-samples` when `NODE_ENV=production`). In the local database the five sample events are unpublished.
