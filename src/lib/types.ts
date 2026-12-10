@@ -45,7 +45,18 @@ export type EventCardDTO = {
   isFeatured: boolean;
   viewCount: number;
   hasStream: boolean;
+  /**
+   * Honest per-event video state:
+   *  AVAILABLE — at least one enabled source with a valid licence (the player may be shown);
+   *  PENDING   — a source is linked but disabled or its licence/credentials are not active yet;
+   *  NONE      — no authorized broadcast for this event.
+   */
+  video: VideoAvailability;
+  /** Scores/status come from a connected sports-data provider (not entered by hand). */
+  liveData: boolean;
 };
+
+export type VideoAvailability = "AVAILABLE" | "PENDING" | "NONE";
 
 export type SourceSummaryDTO = {
   id: string;

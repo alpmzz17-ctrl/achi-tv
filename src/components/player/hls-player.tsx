@@ -10,10 +10,18 @@ import { cn } from "@/lib/cn";
 import type { PlaybackDTO, SourceSummaryDTO } from "@/lib/types";
 
 type State = "idle" | "loading" | "playing" | "paused" | "error" | "unavailable" | "auth" | "embed";
+type Level = { index: number; height: number; bitrate: number };
+
+/** Same-source retries (with exponential backoff) before failing over to the next authorized source. */
+const MAX_RETRIES = 2;
+const RETRY_BASE_MS = 1500;
+/** A source that has not produced a frame (or has been stalled) this long counts as failed. */
+const STALL_TIMEOUT_MS = 30_000;
 
 /**
  * HLS player. Asks the server for a short-lived authorized URL for the chosen source, plays it
- * with native HLS (Safari/iOS) or hls.js, reports fatal errors and fails over to backup sources.
+ * with native HLS (Safari/iOS) or hls.js, detects fatal errors and stalls, retries the same source
+ * with backoff, then reports the failure and fails over to the next backup source.
  */
 export function HlsPlayer({ eventId, sources, preview = false, poster }: { eventId: string; sources: SourceSummaryDTO[]; preview?: boolean; poster?: React.ReactNode }) {
   const { t } = useI18n();
@@ -31,11 +39,23 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
   const [message, setMessage] = useState<string | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [levels, setLevels] = useState<Level[]>([]);
+  const [level, setLevel] = useState(-1);
+  const retries = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadRef = useRef<(id: string | null) => Promise<void>>(async () => {});
+  const fatalRef = useRef<(code: string, detail?: string) => void>(() => {});
 
   const destroy = useCallback(() => {
     hlsRef.current?.destroy();
     hlsRef.current = null;
+    if (videoRef.current) videoRef.current.onerror = null;
   }, []);
+
+  const clearRetry = () => {
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+    retryTimer.current = null;
+  };
 
   const report = useCallback(
     (code: string, msg?: string) => {
@@ -58,9 +78,30 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
     async (id: string | null) => {
       const video = videoRef.current;
       if (!video) return;
+      clearRetry();
       destroy();
       setState("loading");
       setMessage(null);
+      setLevels([]);
+      setLevel(-1);
+
+      // Fatal error or stall: retry this source with backoff, then report it and fail over.
+      const onFatal = (code: string, detail?: string) => {
+        clearRetry();
+        destroy();
+        if (retries.current < MAX_RETRIES) {
+          const delay = RETRY_BASE_MS * 2 ** retries.current;
+          retries.current++;
+          setState("loading");
+          retryTimer.current = setTimeout(() => void loadRef.current(id), delay);
+          return;
+        }
+        retries.current = 0;
+        report(code, detail);
+        if (!failover()) setState("error");
+      };
+      fatalRef.current = onFatal;
+
       let pb: PlaybackDTO;
       try {
         const qs = new URLSearchParams();
@@ -85,21 +126,27 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
         return;
       }
 
-      const onFatal = (code: string, detail?: string) => {
-        report(code, detail);
-        destroy();
-        if (!failover()) setState("error");
-      };
-
-      if (video.canPlayType("application/vnd.apple.mpegurl") && !/Android/i.test(navigator.userAgent)) {
+      // hls.js wherever Media Source Extensions work (error details, recovery, quality levels).
+      // Native HLS only on iOS/iPadOS (system fullscreen, AirPlay) or where hls.js cannot run.
+      const { default: HlsLib } = await import("hls.js");
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      const native = video.canPlayType("application/vnd.apple.mpegurl") !== "";
+      if (native && (ios || !HlsLib.isSupported())) {
         video.src = pb.url;
         video.onerror = () => onFatal("NATIVE_ERROR", video.error?.message);
       } else {
-        const { default: HlsLib } = await import("hls.js");
         if (!HlsLib.isSupported()) return setState("error");
         const hls = new HlsLib({ lowLatencyMode: true, backBufferLength: 30, maxBufferLength: 30 });
         hlsRef.current = hls;
         let mediaRecoveries = 0;
+        // Renditions for manual quality selection ("Auto" = adaptive bitrate).
+        hls.on(HlsLib.Events.MANIFEST_PARSED, (_e, data) => {
+          const list = data.levels
+            .map((l, index) => ({ index, height: l.height ?? 0, bitrate: l.bitrate ?? 0 }))
+            .filter((l) => l.height > 0 || l.bitrate > 0)
+            .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
+          setLevels(list);
+        });
         hls.on(HlsLib.Events.ERROR, (_e, data) => {
           if (!data.fatal) return;
           if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
@@ -125,11 +172,28 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
   );
 
   useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
+
+  useEffect(() => {
     if (state !== "idle") void load(sourceId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceId]);
 
-  useEffect(() => () => destroy(), [destroy]);
+  // Stall watchdog: connecting or buffering for too long is treated like a fatal error.
+  useEffect(() => {
+    if (state !== "loading") return;
+    const id = setTimeout(() => fatalRef.current("STALL_TIMEOUT", `No playback for ${STALL_TIMEOUT_MS / 1000}s`), STALL_TIMEOUT_MS);
+    return () => clearTimeout(id);
+  }, [state]);
+
+  useEffect(
+    () => () => {
+      clearRetry();
+      destroy();
+    },
+    [destroy],
+  );
 
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -138,6 +202,7 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
   }, []);
 
   const onPlaying = () => {
+    retries.current = 0;
     setState("playing");
     if (!viewSent.current) {
       viewSent.current = true;
@@ -147,7 +212,13 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
 
   const start = () => {
     triedSources.current.clear();
+    retries.current = 0;
     void load(sourceId);
+  };
+
+  const chooseLevel = (value: number) => {
+    setLevel(value);
+    if (hlsRef.current) hlsRef.current.currentLevel = value; // -1 = adaptive
   };
 
   const togglePlay = () => {
@@ -279,6 +350,21 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
               {t.player.live}
             </span>
             <span className="ml-auto hidden truncate text-xs text-white/70 sm:inline">{playback?.providerName}</span>
+            {levels.length > 1 ? (
+              <select
+                value={level}
+                onChange={(e) => chooseLevel(Number(e.target.value))}
+                className="ml-auto rounded bg-black/60 px-1.5 py-1 text-xs text-white sm:ml-0"
+                aria-label={t.player.quality}
+              >
+                <option value={-1}>{t.player.auto}</option>
+                {levels.map((l) => (
+                  <option key={l.index} value={l.index}>
+                    {l.height ? `${l.height}p` : `${Math.round(l.bitrate / 1000)} kbps`}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <button onClick={toggleFullscreen} className="text-white" aria-label={fullscreen ? t.player.exitFullscreen : t.player.fullscreen}>
               {fullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
             </button>
@@ -296,6 +382,7 @@ export function HlsPlayer({ eventId, sources, preview = false, poster }: { event
               aria-checked={s.id === sourceId}
               onClick={() => {
                 triedSources.current.clear();
+                retries.current = 0;
                 if (s.id === sourceId) void load(s.id);
                 else setSourceId(s.id);
                 if (state === "idle") setState("loading");

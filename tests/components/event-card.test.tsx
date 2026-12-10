@@ -30,6 +30,23 @@ describe("<EventCard>", () => {
     expect(screen.getByText(/ertelendi/i)).toBeInTheDocument();
   });
 
+  it("offers Watch only when an authorized video exists", () => {
+    renderWithApp(<EventCard event={cardEvent({ status: "LIVE" })} />);
+    expect(screen.getByText("Watch")).toBeInTheDocument();
+  });
+
+  it("never shows Watch without authorized video", () => {
+    renderWithApp(<EventCard event={cardEvent({ status: "LIVE", hasStream: false, video: "NONE", liveData: false })} />);
+    expect(screen.queryByText("Watch")).not.toBeInTheDocument();
+    expect(screen.getByText("Broadcast unavailable")).toBeInTheDocument();
+  });
+
+  it("shows Live score when only live data is connected", () => {
+    renderWithApp(<EventCard event={cardEvent({ status: "LIVE", hasStream: false, video: "NONE", liveData: true })} />);
+    expect(screen.queryByText("Watch")).not.toBeInTheDocument();
+    expect(screen.getByText("Live score")).toBeInTheDocument();
+  });
+
   it("uses a custom base path (Mini App)", () => {
     renderWithApp(<EventCard event={cardEvent()} href="/tg/events/tashkent-eagles-vs-khiva-wolves" />);
     expect(screen.getByRole("link", { name: "Tashkent Eagles vs Khiva Wolves" })).toHaveAttribute("href", "/tg/events/tashkent-eagles-vs-khiva-wolves");

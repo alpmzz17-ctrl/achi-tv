@@ -20,7 +20,7 @@ const schema = z.object({
   PLAYBACK_SIGNING_SECRET: optionalString,
   TRUST_PROXY: bool,
   GEO_COUNTRY_HEADER: optionalString,
-  DEFAULT_LOCALE: z.enum(["uz", "tr", "en"]).default("uz"),
+  DEFAULT_LOCALE: z.enum(["uz", "tr", "en", "ru"]).default("uz"),
   DEFAULT_TIMEZONE: z.string().default("Asia/Tashkent"),
   LOG_LEVEL: z.string().default("info"),
   TELEGRAM_BOT_TOKEN: optionalString,
@@ -61,8 +61,9 @@ let cached: Env | null = null;
 /** Lazily parsed so `next build` can import server modules without runtime secrets. */
 export function env(): Env {
   if (cached) return cached;
-  // Render (and similar hosts) expose the public URL; use it when APP_URL is not set explicitly.
-  const source = { ...process.env, APP_URL: process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || undefined };
+  // Railway exposes the generated public host (no scheme); use it when APP_URL is not set explicitly.
+  const railwayUrl = process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : undefined;
+  const source = { ...process.env, APP_URL: process.env.APP_URL || railwayUrl };
   const parsed = schema.safeParse(source);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");

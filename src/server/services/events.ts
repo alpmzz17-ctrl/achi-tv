@@ -49,6 +49,7 @@ export function toParticipantDTO(p: EventWithCard["participants"][number]): Part
 }
 
 export function toEventCard(e: EventWithCard, locale: Locale): EventCardDTO {
+  const hasStream = e.streams.some((s) => s.source.isEnabled && isLicensedNow(s.source.licenses));
   return {
     id: e.id,
     slug: e.slug,
@@ -64,7 +65,9 @@ export function toEventCard(e: EventWithCard, locale: Locale): EventCardDTO {
     participants: e.participants.map(toParticipantDTO),
     isFeatured: e.isFeatured,
     viewCount: e.viewCount,
-    hasStream: e.streams.some((s) => s.source.isEnabled && isLicensedNow(s.source.licenses)),
+    hasStream,
+    video: hasStream ? "AVAILABLE" : e.streams.length ? "PENDING" : "NONE",
+    liveData: Boolean(e.externalProvider),
   };
 }
 

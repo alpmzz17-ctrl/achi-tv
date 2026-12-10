@@ -166,6 +166,9 @@ describe("admin data-feed API", () => {
     const card = pub.json?.data.find((e: { title: string }) => e.title === `Home ${id2} vs Away ${id2}`);
     expect(card.participants[0].logoUrl).toBe("https://r2.thesportsdb.com/h.png");
     expect(card.hasStream).toBe(false);
+    // imported event: live data from the provider, but no authorized video
+    expect(card.liveData).toBe(true);
+    expect(card.video).toBe("NONE");
   });
 
   it("requires provider permissions", async () => {

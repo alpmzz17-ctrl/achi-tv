@@ -50,6 +50,8 @@ export function cardEvent(overrides: Partial<EventCardDTO> = {}): EventCardDTO {
     isFeatured: false,
     viewCount: 0,
     hasStream: true,
+    video: "AVAILABLE",
+    liveData: false,
     ...overrides,
   };
 }

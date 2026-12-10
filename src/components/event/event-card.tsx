@@ -93,7 +93,7 @@ export function EventCard({ event, href, showReminder = true, priority }: { even
               {t.common.watch}
             </span>
           ) : isOngoing(event.status) ? (
-            <span className="relative z-20 inline-flex h-8 items-center rounded-[var(--radius-sm)] border border-line-strong px-3 text-[12px] font-semibold text-fg/80">{t.common.noBroadcast}</span>
+            <span className="relative z-20 inline-flex h-8 items-center rounded-[var(--radius-sm)] border border-line-strong px-3 text-[12px] font-semibold text-fg/80">{event.liveData ? t.common.noBroadcast : t.event.videoNone}</span>
           ) : null}
         </div>
       </div>

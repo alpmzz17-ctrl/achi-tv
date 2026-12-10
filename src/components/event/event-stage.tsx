@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, CalendarClock, CircleSlash, Clock, ShieldCheck } from "lucide-react";
+import { Ban, CalendarClock, CircleSlash, Clock, KeyRound, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/components/providers";
 import { HlsPlayer } from "@/components/player/hls-player";
 import { EventArtwork } from "@/components/event/artwork";
@@ -45,7 +45,11 @@ export function EventStage({ event, preview = false }: { event: EventDetailDTO; 
     return <HlsPlayer eventId={event.id} sources={event.sources} preview={preview} poster={<EventArtwork event={event} size="hero" className="absolute inset-0 opacity-90" />} />;
   }
   if (isOngoing(event.status)) {
-    return <Panel event={event} icon={<ShieldCheck className="size-5" />} title={t.event.noStream} body={t.event.noStreamHint} />;
+    return event.video === "PENDING" ? (
+      <Panel event={event} icon={<KeyRound className="size-5" />} title={t.event.videoPending} body={t.event.videoPendingHint} />
+    ) : (
+      <Panel event={event} icon={<ShieldCheck className="size-5" />} title={t.event.noStream} body={t.event.noStreamHint} />
+    );
   }
   if (event.status === "SCHEDULED") {
     return (

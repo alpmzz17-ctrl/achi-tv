@@ -10,7 +10,7 @@ provider secrets are encrypted at rest (AES-256-GCM) and never sent to public AP
 scraping, DRM circumvention or embedding of unauthorized streams.
 
 - Architecture, data model, security: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Deployment (Render, Docker, Nginx): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- Deployment (Railway, Docker, Nginx): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - Backups and restore: [docs/BACKUP.md](docs/BACKUP.md)
 - Sports-data and video providers (comparison, pricing, credentials, licences): [docs/PROVIDERS.md](docs/PROVIDERS.md)
 - REST API: [docs/API.md](docs/API.md) — live OpenAPI at `/api-docs`
@@ -47,7 +47,7 @@ stream. No sample data is created in production.
 | Command | Purpose |
 |---|---|
 | `npm run dev` / `build` / `start` | Next.js development server / production build / production server |
-| `npm run start:render` | Migrate, seed reference data, start (used by Render) |
+| `npm run db:release` | Apply migrations and seed reference data (Railway pre-deploy step) |
 | `npm run worker` | Standalone worker (status automation, reminders, announcements, Telegram delivery, stream health) |
 | `npm run bot` | Telegram bot in polling mode (or registers the webhook in webhook mode) |
 | `npm run db:deploy` / `db:seed` / `db:seed:samples` | Apply migrations / reference data / development samples |
@@ -63,13 +63,13 @@ stream. No sample data is created in production.
 ### 1. Configure the environment
 Copy `.env.example` to `.env`. Required: `DATABASE_URL`; in production also `ENCRYPTION_KEY`
 (32-byte base64) and `PLAYBACK_SIGNING_SECRET` — generate them with `npm run keys:generate`.
-`APP_URL` must be the public https URL in production (on Render it defaults to the service URL).
+`APP_URL` must be the public https URL in production (on Railway it defaults to `https://$RAILWAY_PUBLIC_DOMAIN`).
 Secrets are read only on the server; nothing secret uses a `NEXT_PUBLIC_` variable.
 
 ### 2. Create the first administrator
 - Locally or with shell access: `npm run admin:create -- --email you@example.com --name "Your Name"`
   (password prompted, hidden) or `npm run admin:create -- --telegram-id 123456789`.
-- Without shell access (Render free plan): set `BOOTSTRAP_ADMIN_TELEGRAM_IDS=<your numeric Telegram id>`
+- Without shell access (e.g. on Railway): set `BOOTSTRAP_ADMIN_TELEGRAM_IDS=<your numeric Telegram id>`
   and redeploy, then sign in with Telegram. Or set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`
   (≥ 12 characters); the account is created once and never overwritten.
   Find your Telegram id by sending `/start` to @userinfobot.
@@ -78,7 +78,7 @@ Secrets are read only on the server; nothing secret uses a `NEXT_PUBLIC_` variab
 1. Create a bot with @BotFather (`/newbot`) and copy the token.
 2. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (without @).
 3. Choose a mode:
-   - **webhook** (recommended for hosting, used on Render): `TELEGRAM_BOT_MODE=webhook` and a
+   - **webhook** (recommended for hosting, used on Railway): `TELEGRAM_BOT_MODE=webhook` and a
      `TELEGRAM_WEBHOOK_SECRET`. On start the web app registers `APP_URL/api/telegram/webhook`, the
      command list and the Mini App menu button. Telegram's requests are verified with the secret token.
    - **polling** (local/self-hosted): `TELEGRAM_BOT_MODE=polling` and run exactly one `npm run bot`.
@@ -128,14 +128,13 @@ Admin → **Takedowns** with status tracking and an audit trail.
 npm run db:dev                     # integration tests use the separate achi_tv_test database
 npm test                           # 156 unit + component + API integration tests
 npm run test:e2e                   # Playwright (starts/reuses the dev server)
-E2E_BASE_URL=https://your-app.onrender.com npx playwright test tests/e2e/public.spec.ts
+E2E_BASE_URL=https://your-app.up.railway.app npx playwright test tests/e2e/public.spec.ts
 ```
 
 ### 10. Deploy
-- **Render**: push to GitHub, then *New → Blueprint* and pick the repository; `render.yaml` creates the
-  web service with generated secrets. Enter `DATABASE_URL` (Neon, Supabase or Render Postgres — a direct /
-  session-mode URL) and the bot variables when prompted.
-  Full steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#render).
+- **Railway** (production): the `web` service builds the `Dockerfile` from this GitHub repository and
+  redeploys on every push to `master`; a Railway PostgreSQL service holds the data, a volume keeps uploads.
+  Migrations and reference data run as the pre-deploy step. Full steps: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#railway).
 - **Docker / VPS**: `docker compose up -d --build` then `docker compose run --rm migrate`
   (PostgreSQL, Redis, web, worker, optional polling bot, Nginx).
 
@@ -152,8 +151,8 @@ E2E_BASE_URL=https://your-app.onrender.com npx playwright test tests/e2e/public.
 
 - **Telegram** — bot token from @BotFather (everything else is ready).
 - **Object storage for uploads in production** — set `STORAGE_DRIVER=s3` with any S3-compatible bucket
-  (Cloudflare R2, AWS S3, Backblaze B2). Hosts with an ephemeral filesystem (Render without a disk)
-  lose locally stored uploads on every deploy.
+  (Cloudflare R2, AWS S3, Backblaze B2). Hosts with an ephemeral filesystem
+  lose locally stored uploads on every deploy (on Railway mount a volume at `/app/uploads`).
 - **Licensed streams** — provider URLs and licenses from your rights holders (see docs/PROVIDERS.md).
 - **Sports data keys** — `FOOTBALL_DATA_API_KEY`, `API_SPORTS_KEY`, optional TheSportsDB premium.
 - **Geo-restriction** — set `GEO_COUNTRY_HEADER` to a header your CDN provides (e.g. `cf-ipcountry`).
