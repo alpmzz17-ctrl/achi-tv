@@ -38,6 +38,69 @@ export const OFFICIAL_LIVE_CHANNELS: SeedChannel[] = [
   { slug: "setka-cup-live", name: "Setka Cup Live (table tennis)", sport: "other", country: "INT", language: "en", handle: "@setkacuplive", channelId: "UCrWV4O66m_Xs_ZPovvPYiQg", videoId: "H3DKqPkc0Nw", licensor: "Setka Cup", logo: `${AV}2lWN6T3dQi0OmIt-zdFO5lZ440WktLaDERpzyoYq4f6JS0ZEbvPHhSrwwWj4aW-vIZCmSPZJ=s240-c-k-c0x00ffffff-no-rj`, description: "Live table-tennis tournament matches from the league's own channel." },
 ];
 
+/**
+ * Official channels that go live only from time to time (no 24/7 stream). The source points at the
+ * channel's current live stream; it stays OFFLINE (no player, not in the bot) until the worker, with
+ * YOUTUBE_API_KEY set, finds a live, public, embeddable broadcast on that same channel.
+ */
+export const FOLLOWED_OFFICIAL_CHANNELS: Omit<SeedChannel, "videoId">[] = [
+  { slug: "zor-tv", name: "ZO'R TV", sport: "football", country: "UZ", language: "uz", handle: "@ZORTVUZ", channelId: "UCisKdSbTsPt16yGuN4iNgrA", licensor: "ZO'R TV", logo: `${AV}IN5-1buB3G0qrVAZ1Vp-AIeLAtgMmeeOuAUr1W63U53onq7OLWe-QiK7PXZy2AxeQQYzYOjSXC4=s240-c-k-c0x00ffffff-no-rj`, description: "ZO'R TV's own live broadcasts on its official YouTube channel (linked from zortv.uz). Shown only while the channel is live." },
+];
+
+export async function seedFollowedChannels() {
+  const flag = await prisma.systemSetting.findUnique({ where: { key: "channels.followed.v1" } });
+  if (flag) return;
+  const sports = new Map((await prisma.sportCategory.findMany({ select: { id: true, slug: true } })).map((s) => [s.slug, s.id]));
+  let n = 0;
+  for (const c of FOLLOWED_OFFICIAL_CHANNELS) {
+    const sportId = sports.get(c.sport);
+    if (!sportId || (await prisma.liveChannel.findUnique({ where: { slug: c.slug } }))) continue;
+    const officialUrl = `https://www.youtube.com/${c.handle}`;
+    const source = await prisma.streamSource.create({
+      data: {
+        name: `${c.name} (official YouTube live)`,
+        providerName: `${c.licensor} — official YouTube channel`,
+        kind: "YOUTUBE",
+        encryptedUrl: encrypt(`https://www.youtube.com/channel/${c.channelId}/live`),
+        host: "www.youtube.com",
+        health: "OFFLINE",
+        licenses: {
+          create: {
+            licensor: c.licensor,
+            reference: `Rights holder's own public live streams on ${officialUrl}; played only while live and embeddable (YouTube embedded player, unmodified)`,
+            territories: ["WORLD"],
+            validFrom: new Date("2026-12-10T00:00:00Z"),
+            documentUrl: officialUrl,
+            notes: "Official channel linked from the broadcaster's website. No live stream on 2026-12-10/11; followed automatically. See docs/LIVE_CHANNELS_AUDIT.md.",
+          },
+        },
+      },
+    });
+    await prisma.liveChannel.create({
+      data: {
+        slug: c.slug,
+        name: c.name,
+        description: c.description,
+        sportId,
+        logoUrl: c.logo,
+        logoSource: `Official YouTube channel avatar of ${c.handle}`,
+        country: c.country,
+        language: c.language,
+        officialUrl,
+        youtubeChannelId: c.channelId,
+        sourceId: source.id,
+        rights: "OFFICIAL_EMBED",
+        rightsNote: "Rights holder's own channel. Only its own live broadcasts are shown, through the YouTube embedded player.",
+        isPublished: true,
+        sortOrder: 100 + n,
+      },
+    });
+    n++;
+  }
+  await prisma.systemSetting.create({ data: { key: "channels.followed.v1", value: { at: new Date().toISOString(), created: n } } });
+  console.log(`✓ followed official channels (${n})`);
+}
+
 /** Creates missing channels only; channels an admin edited or deleted are not touched again. */
 export async function seedLiveChannels() {
   const flag = await prisma.systemSetting.findUnique({ where: { key: "channels.bootstrapped" } });

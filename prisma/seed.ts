@@ -14,7 +14,7 @@ import { PAGES } from "./seed-content";
 import { theSportsDbProvider } from "../src/server/providers/data/thesportsdb";
 import { jolpicaProvider } from "../src/server/providers/data/jolpica";
 import { openligadbProvider } from "../src/server/providers/data/openligadb";
-import { seedLiveChannels } from "./seed-channels";
+import { seedFollowedChannels, seedLiveChannels } from "./seed-channels";
 
 const SPORTS = [
   { slug: "football", icon: "football", accent: "#2F7BFF", names: { uz: "Futbol", tr: "Futbol", en: "Football", ru: "Футбол" } },
@@ -263,6 +263,7 @@ async function main() {
   await seedBootstrapAdmins();
   await seedDefaultFeeds();
   await seedLiveChannels();
+  await seedFollowedChannels();
   if (process.argv.includes("--with-samples")) {
     if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed sample data in production");
     await seedSamples();

@@ -113,6 +113,13 @@ re-upload channels that do not own the footage. MMA Futures — owner unclear. N
 There is no official 24/7 channel for tennis, volleyball or eFootball. Those sports get live video
 only during events, through the official event channels in §4.
 
+### 5a. ZO'R TV and Setanta Sports (checked 2026-12-11)
+
+| Broadcaster | Public API | Official live stream we may embed | Decision |
+|---|---|---|---|
+| ZO'R TV (zortv.uz) | None. The site has no live page or developer API. | Official YouTube channel @ZORTVUZ (UCisKdSbTsPt16yGuN4iNgrA, linked from zortv.uz). Not live now; its last live streams ended about a year ago. | **Followed.** Seeded as `zor-tv`. Shown as OFFLINE with no player and kept out of the bot until the worker, with `YOUTUBE_API_KEY` set, finds a live, embeddable broadcast on that channel. The rest of ZO'R TV's linear signal, including the World Cup and other rights it bought, is only on its own TV and app and is **not** rebroadcast here. |
+| Setanta Sports Eurasia | None. setantasports.com and the app are subscription services. | None. @SetantaSports is Setanta Sports Ukraine: highlights only, no live matches. Its free 2026 World Cup streaming for Uzbekistan runs only on Setanta's own platform. | **Not added.** Showing Setanta matches needs a distribution agreement with Setanta, which then supplies an HLS/Mux URL that the admin enters as a licensed source. |
+
 ## 6. Test matrix
 
 | Check | Result |
