@@ -19,6 +19,7 @@ export const SPORT_ICON_GLYPHS = {
   baseball: "baseball-duotone",
   golf: "golf-duotone",
   "table-tennis": "ping-pong-duotone",
+  esports: "game-controller-duotone",
   trophy: "trophy-duotone",
 } as const;
 

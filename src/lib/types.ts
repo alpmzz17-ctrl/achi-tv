@@ -56,7 +56,7 @@ export type EventCardDTO = {
   liveData: boolean;
 };
 
-export type VideoAvailability = "AVAILABLE" | "PENDING" | "NONE";
+export type VideoAvailability = "AVAILABLE" | "WAITING" | "PENDING" | "NONE";
 
 export type SourceSummaryDTO = {
   id: string;

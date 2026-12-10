@@ -147,6 +147,8 @@ const uz: Dictionary = {
     videoPending: "Video integratsiyasi kalitlarni kutmoqda",
     videoNone: "Translyatsiya mavjud emas",
     videoPendingHint: "Bu oʻyinga litsenziyali manba bogʻlangan, lekin uning kalitlari yoki litsenziyasi hali faol emas.",
+    videoWaiting: "Rasmiy translyatsiya bogʻlangan — hali efirda emas",
+    videoWaitingHint: "Bu oʻyinga rasmiy translyatsiya bogʻlangan. Efir boshlanib, tekshirilgach «Koʻrish» tugmasi chiqadi.",
   },
   player: {
     loading: "Translyatsiyaga ulanmoqda…",

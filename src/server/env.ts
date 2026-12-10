@@ -45,6 +45,10 @@ const schema = z.object({
     .string()
     .optional()
     .transform((v) => v !== "false" && v !== "0"),
+  // Video verification (server-side only): YouTube Data API v3 key — live-state checks and
+  // official-channel broadcast discovery. Free quota; without it YouTube sources are only checked
+  // for embeddability.
+  YOUTUBE_API_KEY: optionalString,
   // Hosts of licensed providers' embeddable players (EMBED sources), comma separated
   EMBED_ALLOWED_HOSTS: z
     .string()

@@ -171,7 +171,7 @@ export const streamSourceInput = z
 
 export const dataFeedInput = z.object({
   name: z.string().trim().min(2).max(120),
-  provider: z.enum(["thesportsdb", "football-data", "api-sports"]),
+  provider: z.enum(["thesportsdb", "football-data", "api-sports", "jolpica", "openligadb"]),
   competitionRef: z.string().trim().min(1).max(60).regex(/^[A-Za-z0-9 _:.*-]+$/, "letters, digits and _ : . - * only"),
   season: z.string().trim().max(20).regex(/^[0-9-]*$/, "e.g. 2026 or 2026-2027").nullable().optional(),
   sportId: z.string().min(1),

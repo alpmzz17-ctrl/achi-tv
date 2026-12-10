@@ -1,7 +1,9 @@
 import { prisma } from "../db";
 import { logger } from "../logger";
 import type { StreamHealth, StreamSource } from "@/generated/prisma/client";
-import { adapterFor } from "./providers";
+import { adapterFor, upstreamUrl } from "./providers";
+import { env } from "../env";
+import { youtubeHealth, youtubeLiveStateCached, youtubeVideoId } from "./youtube";
 
 const TIMEOUT_MS = 8000;
 const DEGRADED_LATENCY_MS = 3000;
@@ -23,6 +25,18 @@ export async function probeSource(source: StreamSource, fetchImpl: typeof fetch 
     }
     if (adapter.probe === "http") {
       await res.body?.cancel().catch(() => {});
+      // YouTube: oEmbed only proves the video exists and may be embedded. With a Data API key the
+      // source is ONLINE only while the broadcast is actually live (or for a normal public video).
+      if (source.kind === "YOUTUBE") {
+        const key = env().YOUTUBE_API_KEY;
+        const id = youtubeVideoId(upstreamUrl(source));
+        if (key && id) {
+          const state = (await youtubeLiveStateCached([id], key, fetchImpl)).get(id);
+          const verdict = youtubeHealth(state);
+          return { status: verdict.status, httpStatus: res.status, latencyMs, error: verdict.error };
+        }
+        if (!key) return { status: "ONLINE", httpStatus: res.status, latencyMs, error: "Embeddable; live state not verified (YOUTUBE_API_KEY not set)" };
+      }
       return { status: latencyMs > DEGRADED_LATENCY_MS ? "DEGRADED" : "ONLINE", httpStatus: res.status, latencyMs, error: null };
     }
     const text = (await res.text()).slice(0, 2048);
@@ -56,7 +70,19 @@ export async function checkSource(sourceId: string, fetchImpl?: typeof fetch) {
 
 /** Checks all enabled sources (used by the worker) and trims history to the latest 500 checks per source. */
 export async function checkAllSources() {
-  const sources = await prisma.streamSource.findMany({ where: { isEnabled: true }, select: { id: true } });
+  const sources = await prisma.streamSource.findMany({ where: { isEnabled: true }, select: { id: true, kind: true, encryptedUrl: true } });
+  // one Data API call for every YouTube source of this round (the per-source checks hit the cache)
+  const key = env().YOUTUBE_API_KEY;
+  if (key) {
+    const ids = sources.filter((s) => s.kind === "YOUTUBE").map((s) => {
+      try {
+        return youtubeVideoId(upstreamUrl(s));
+      } catch {
+        return null;
+      }
+    }).filter((id): id is string => Boolean(id));
+    await youtubeLiveStateCached(ids, key).catch((err) => logger.warn({ err: (err as Error).message }, "YouTube live-state prefetch failed"));
+  }
   for (const s of sources) {
     await checkSource(s.id);
     const old = await prisma.streamHealthCheck.findMany({ where: { sourceId: s.id }, orderBy: { checkedAt: "desc" }, skip: 500, select: { id: true } });

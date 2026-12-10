@@ -3,8 +3,9 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
- * Frames: Telegram Login Widget, YouTube's privacy-enhanced embedded player (official rights-holder
- * channels) and the embeddable players of licensed distributors listed in EMBED_ALLOWED_HOSTS.
+ * Frames: Telegram Login Widget, YouTube's privacy-enhanced embedded player and the Twitch player
+ * (official rights-holder channels) and the embeddable players of licensed distributors listed in
+ * EMBED_ALLOWED_HOSTS.
  */
 function frameSources() {
   const hosts = (process.env.EMBED_ALLOWED_HOSTS ?? "")
@@ -12,7 +13,8 @@ function frameSources() {
     .map((h) => h.trim().toLowerCase())
     .filter((h) => /^(\*\.)?[a-z0-9.-]+\.[a-z]{2,}$/.test(h))
     .map((h) => `https://${h}`);
-  return ["https://oauth.telegram.org", "https://www.youtube-nocookie.com", ...hosts].join(" ");
+  // player.twitch.tv: Twitch embedded player for official esports / organiser channels
+  return ["https://oauth.telegram.org", "https://www.youtube-nocookie.com", "https://player.twitch.tv", ...hosts].join(" ");
 }
 
 /**

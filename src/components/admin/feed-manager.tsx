@@ -11,7 +11,7 @@ import { ConfirmButton, useMutation } from "./kit";
 import { useAdminT } from "./admin-i18n";
 
 export type ProviderOption = {
-  id: "thesportsdb" | "football-data" | "api-sports" | "jolpica";
+  id: "thesportsdb" | "football-data" | "api-sports" | "jolpica" | "openligadb";
   label: string;
   configured: boolean;
   sports: string[];
@@ -39,6 +39,7 @@ const DEFAULT_INTERVALS: Record<ProviderOption["id"], { sync: number; live: numb
   "football-data": { sync: 60, live: 3, back: 3, ahead: 14 },
   "api-sports": { sync: 360, live: 30, back: 2, ahead: 7 },
   jolpica: { sync: 360, live: 60, back: 14, ahead: 60 },
+  openligadb: { sync: 60, live: 2, back: 7, ahead: 14 },
 };
 
 export function FeedFormButton({ providers, sports, initial, children }: { providers: ProviderOption[]; sports: SportOption[]; initial?: FeedValue; children: React.ReactNode }) {

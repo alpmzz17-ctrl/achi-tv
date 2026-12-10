@@ -1,4 +1,4 @@
-import { Activity, CircleSlash, KeyRound, MonitorPlay } from "lucide-react";
+import { Activity, CircleSlash, KeyRound, MonitorPlay, Radio } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { EventCardDTO } from "@/lib/types";
 
@@ -12,6 +12,8 @@ type AvailabilityText = {
     videoPending: string;
     videoNone: string;
     videoPendingHint: string;
+    videoWaiting: string;
+    videoWaitingHint: string;
   };
 };
 
@@ -24,7 +26,9 @@ export function EventAvailability({ event, t, attribution, className }: { event:
   const video =
     event.video === "AVAILABLE"
       ? { icon: <MonitorPlay className="size-4 text-success" />, label: t.event.videoAvailable, tone: "text-white" }
-      : event.video === "PENDING"
+      : event.video === "WAITING"
+        ? { icon: <Radio className="size-4 text-accent-300" />, label: t.event.videoWaiting, tone: "text-fg/85" }
+        : event.video === "PENDING"
         ? { icon: <KeyRound className="size-4 text-warning" />, label: t.event.videoPending, tone: "text-fg/85" }
         : { icon: <CircleSlash className="size-4 text-muted" />, label: t.event.videoNone, tone: "text-muted" };
   return (
@@ -44,7 +48,7 @@ export function EventAvailability({ event, t, attribution, className }: { event:
         <div className="min-w-0">
           <dt className="text-xs text-muted">{t.event.video}</dt>
           <dd className={cn("font-semibold", video.tone)}>{video.label}</dd>
-          {event.video === "PENDING" ? <p className="mt-0.5 text-xs leading-relaxed text-subtle">{t.event.videoPendingHint}</p> : null}
+          {event.video === "PENDING" || event.video === "WAITING" ? <p className="mt-0.5 text-xs leading-relaxed text-subtle">{event.video === "PENDING" ? t.event.videoPendingHint : t.event.videoWaitingHint}</p> : null}
         </div>
       </div>
     </dl>

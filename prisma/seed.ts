@@ -13,6 +13,7 @@ import { hashPassword } from "../src/server/auth/password";
 import { PAGES } from "./seed-content";
 import { theSportsDbProvider } from "../src/server/providers/data/thesportsdb";
 import { jolpicaProvider } from "../src/server/providers/data/jolpica";
+import { openligadbProvider } from "../src/server/providers/data/openligadb";
 
 const SPORTS = [
   { slug: "football", icon: "football", accent: "#2F7BFF", names: { uz: "Futbol", tr: "Futbol", en: "Football", ru: "Футбол" } },
@@ -22,6 +23,7 @@ const SPORTS = [
   { slug: "volleyball", icon: "volleyball", accent: "#FFD23F", names: { uz: "Voleybol", tr: "Voleybol", en: "Volleyball", ru: "Волейбол" } },
   { slug: "boxing", icon: "boxing", accent: "#D6336C", names: { uz: "Boks", tr: "Boks", en: "Boxing", ru: "Бокс" } },
   { slug: "formula-1", icon: "motorsport", accent: "#F03E3E", names: { uz: "Formula 1", tr: "Formula 1", en: "Formula 1", ru: "Формула 1" } },
+  { slug: "efootball", icon: "esports", accent: "#7C5CFF", names: { uz: "FC / eFootball", tr: "FC / eFootball", en: "FC / eFootball", ru: "FC / eFootball" } },
   { slug: "other", icon: "trophy", accent: "#8A93A8", names: { uz: "Boshqa sportlar", tr: "Diğer sporlar", en: "Other sports", ru: "Другие виды спорта" } },
 ];
 
@@ -235,9 +237,13 @@ async function seedDefaultFeeds() {
     const sports = new Map((await prisma.sportCategory.findMany({ select: { id: true, slug: true } })).map((s) => [s.slug, s.id]));
     const feeds = [
       ...theSportsDbProvider.presets
-        .filter((p) => p.sport !== "formula-1")
+        // F1 → Jolpica (full calendar); Bundesliga → OpenLigaDB (in-play goals, whole matchdays)
+        .filter((p) => p.sport !== "formula-1" && p.ref !== "4331")
         .map((p) => ({ name: p.name, provider: "thesportsdb", competitionRef: p.ref, sport: p.sport, syncIntervalMinutes: 60, liveIntervalMinutes: 5, daysBack: 7, daysAhead: 21 })),
       ...jolpicaProvider.presets.map((p) => ({ name: p.name, provider: "jolpica", competitionRef: p.ref, sport: p.sport, syncIntervalMinutes: 360, liveIntervalMinutes: 60, daysBack: 14, daysAhead: 60 })),
+      ...openligadbProvider.presets
+        .filter((p) => p.ref === "bl1")
+        .map((p) => ({ name: `${p.name} (OpenLigaDB)`, provider: "openligadb", competitionRef: p.ref, season: String(new Date().getUTCMonth() >= 6 ? new Date().getUTCFullYear() : new Date().getUTCFullYear() - 1), sport: p.sport, syncIntervalMinutes: 60, liveIntervalMinutes: 2, daysBack: 7, daysAhead: 14 })),
     ];
     let n = 0;
     for (const { sport, ...f } of feeds) {

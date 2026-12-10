@@ -145,6 +145,8 @@ const en = {
     videoPending: "Video integration awaiting credentials",
     videoNone: "Broadcast unavailable",
     videoPendingHint: "A licensed source is linked to this event, but its credentials or licence are not active yet.",
+    videoWaiting: "Authorized video linked — not live yet",
+    videoWaitingHint: "An official broadcast is linked to this event. Watch appears as soon as the broadcast is live and verified.",
   },
   player: {
     loading: "Connecting to the stream…",

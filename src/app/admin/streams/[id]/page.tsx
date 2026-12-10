@@ -4,6 +4,7 @@ import { AdminHeader, Panel, Pill, Table, Td, When } from "@/components/admin/ki
 import { LicenseFormButton, SourceFormButton } from "@/components/admin/stream-forms";
 import { DeleteLicenseButton, DeleteSourceButton, HealthCheckButton, SourceToggle } from "@/components/admin/stream-actions";
 import { HealthBadge } from "@/components/ui/badge";
+import { StreamPreview } from "@/components/admin/stream-preview";
 import { requirePagePermission } from "@/server/auth/current-user";
 import { hasPermission } from "@/server/auth/rbac";
 import { getSource } from "@/server/services/admin/streams";
@@ -38,6 +39,14 @@ export default async function StreamSourcePage({ params }: { params: Promise<{ i
           ) : null
         }
       />
+
+      {canWrite ? (
+        <div className="mb-6 max-w-3xl">
+          <Panel title={at("Playback test")}>
+            <StreamPreview id={s.id} />
+          </Panel>
+        </div>
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Panel title={at("Status")}>

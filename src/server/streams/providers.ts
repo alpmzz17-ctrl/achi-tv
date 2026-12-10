@@ -1,6 +1,6 @@
 import { decrypt, hmacHex, signToken } from "../crypto";
 import type { StreamKind, StreamSource } from "@/generated/prisma/client";
-import { cloudflareSignedUrl, embedHostAllowed, muxSignedUrl, youtubeEmbedUrl, youtubeProbeUrl } from "./video-providers";
+import { cloudflareSignedUrl, embedHostAllowed, embedParents, isTwitchUrl, muxSignedUrl, twitchEmbedUrl, youtubeEmbedUrl, youtubeProbeUrl } from "./video-providers";
 
 /**
  * Video-provider adapters (VideoStreamingProvider). Each turns a stored (encrypted) licensed source
@@ -11,7 +11,8 @@ import { cloudflareSignedUrl, embedHostAllowed, muxSignedUrl, youtubeEmbedUrl, y
  *  - MUX_SIGNED:        Mux Video signed playback (RS256 JWT).
  *  - CLOUDFLARE_SIGNED: Cloudflare Stream signed URL (RS256 JWT).
  *  - YOUTUBE:           official rights-holder video / live stream in YouTube's embedded player.
- *  - EMBED:             a licensed distributor's own embeddable player on an allow-listed host.
+ *  - EMBED:             a licensed distributor's own embeddable player on an allow-listed host,
+ *                       or an official Twitch channel (Twitch embedded player).
  * Add a new adapter here to integrate another licensed provider's playback API.
  */
 export type SigningOptions = { tokenParam?: string; expiresParam?: string; ttlSeconds?: number; keyId?: string };
@@ -118,6 +119,8 @@ const embed: ProviderAdapter = {
   probe: "http",
   playbackUrl: (s) => {
     const url = upstreamUrl(s);
+    // official Twitch channels use Twitch's documented embed (parent = embedding domains)
+    if (isTwitchUrl(url)) return { url: twitchEmbedUrl(url, embedParents()), expiresAt: null };
     if (!embedHostAllowed(url)) throw new Error("Embed host is not in EMBED_ALLOWED_HOSTS");
     return { url, expiresAt: null };
   },

@@ -1,6 +1,7 @@
 import { apiSportsProvider } from "./api-sports";
 import { footballDataProvider } from "./football-data";
 import { jolpicaProvider } from "./jolpica";
+import { openligadbProvider } from "./openligadb";
 import { theSportsDbProvider } from "./thesportsdb";
 import type { ProviderId, SportsDataProvider } from "./types";
 
@@ -10,6 +11,7 @@ export const DATA_PROVIDERS: Record<ProviderId, SportsDataProvider> = {
   "football-data": footballDataProvider,
   "api-sports": apiSportsProvider,
   jolpica: jolpicaProvider,
+  openligadb: openligadbProvider,
 };
 
 export const PROVIDER_IDS = Object.keys(DATA_PROVIDERS) as ProviderId[];

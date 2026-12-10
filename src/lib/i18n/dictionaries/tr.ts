@@ -147,6 +147,8 @@ const tr: Dictionary = {
     videoPending: "Video entegrasyonu kimlik bilgilerini bekliyor",
     videoNone: "Yayın mevcut değil",
     videoPendingHint: "Bu etkinliğe lisanslı bir kaynak bağlı, ancak kimlik bilgileri veya lisansı henüz etkin değil.",
+    videoWaiting: "Resmî yayın bağlı — henüz canlı değil",
+    videoWaitingHint: "Bu etkinliğe resmî bir yayın bağlı. Yayın başlayıp doğrulandığında İzle düğmesi görünür.",
   },
   player: {
     loading: "Yayına bağlanılıyor…",

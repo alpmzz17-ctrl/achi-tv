@@ -11,6 +11,7 @@ const MIN_SPACING_MS: Partial<Record<ProviderId, number>> = {
   thesportsdb: 2_200, // 30 requests/minute on the free key
   "football-data": 6_500, // 10 requests/minute on the free plan
   jolpica: 400, // 4/s burst, 500/hour sustained
+  openligadb: 500, // community server: stay gentle
 };
 const nextSlot = new Map<ProviderId, number>();
 

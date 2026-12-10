@@ -10,6 +10,7 @@ import { POST as createCategory } from "@/app/api/admin/categories/route";
 import { DELETE as deleteCategory } from "@/app/api/admin/categories/[id]/route";
 import { POST as createTeam } from "@/app/api/admin/catalog/[kind]/route";
 import { prisma } from "@/server/db";
+import { CacheNS, invalidate } from "@/server/cache";
 import { call, eventPayload, expectedStartsAt, makeSource, makeUser, uid } from "../helpers/api";
 
 let token: string;
@@ -54,9 +55,14 @@ describe("event CRUD through the admin API", () => {
 
   it("publishes and exposes the event publicly without stream secrets", async () => {
     expect((await call(publish, { token, params: { id }, body: { published: true } })).status).toBe(200);
+    // a licensed source that has not passed a health check is linked, but not yet watchable
+    const unverified = await call(publicDetail, { params: { id: slug } });
+    expect(unverified.json?.data.event).toMatchObject({ id, hasStream: false, video: "WAITING" });
+    await prisma.streamSource.updateMany({ where: { events: { some: { eventId: id } } }, data: { health: "ONLINE" } });
+    await invalidate(...Object.values(CacheNS));
     const detail = await call(publicDetail, { params: { id: slug } });
     expect(detail.status).toBe(200);
-    expect(detail.json?.data.event).toMatchObject({ id, title: "Integration Derby Night", hasStream: true });
+    expect(detail.json?.data.event).toMatchObject({ id, title: "Integration Derby Night", hasStream: true, video: "WAITING" }); // scheduled, not in play yet
     const raw = JSON.stringify(detail.json);
     expect(raw).not.toContain("licensed-cdn.example.test");
     expect(raw).not.toContain("encrypted");

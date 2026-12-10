@@ -7,7 +7,7 @@ import type { EventCardDTO, EventDetailDTO, EventStatus, ParticipantDTO, SourceS
 import { getSetting } from "./settings";
 import { dataProvider } from "../providers/data/registry";
 import { resolveEntityImage } from "../assets/registry";
-import { IN_PLAY_STATUSES, ONGOING_STATUSES, OPEN_STATUSES } from "@/lib/status";
+import { IN_PLAY_STATUSES, isInPlay, ONGOING_STATUSES, OPEN_STATUSES } from "@/lib/status";
 
 /** Public visibility: published and not archived. */
 export const PUBLIC_EVENT_WHERE = { isPublished: true, deletedAt: null } satisfies Prisma.EventWhereInput;
@@ -24,7 +24,7 @@ export const eventCardInclude = {
   streams: {
     select: {
       source: {
-        select: { isEnabled: true, licenses: { select: { validFrom: true, validUntil: true } } },
+        select: { isEnabled: true, health: true, licenses: { select: { validFrom: true, validUntil: true } } },
       },
     },
   },
@@ -51,7 +51,10 @@ export function toParticipantDTO(p: EventWithCard["participants"][number]): Part
 }
 
 export function toEventCard(e: EventWithCard, locale: Locale): EventCardDTO {
-  const hasStream = e.streams.some((s) => s.source.isEnabled && isLicensedNow(s.source.licenses));
+  // Watch needs an enabled, currently licensed source whose last health check did not fail.
+  // YouTube sources with a Data API key are OFFLINE until the broadcast is actually live.
+  const licensed = e.streams.filter((s) => s.source.isEnabled && isLicensedNow(s.source.licenses));
+  const hasStream = licensed.some((s) => s.source.health === "ONLINE" || s.source.health === "DEGRADED");
   return {
     id: e.id,
     slug: e.slug,
@@ -70,7 +73,9 @@ export function toEventCard(e: EventWithCard, locale: Locale): EventCardDTO {
     isFeatured: e.isFeatured,
     viewCount: e.viewCount,
     hasStream,
-    video: hasStream ? "AVAILABLE" : e.streams.length ? "PENDING" : "NONE",
+    // AVAILABLE: in play with a verified playable source · WAITING: authorized source linked, event or
+    // broadcast not live yet · PENDING: source linked but no active licence/credentials · NONE: no source
+    video: hasStream && isInPlay(e.status) ? "AVAILABLE" : licensed.length ? "WAITING" : e.streams.length ? "PENDING" : "NONE",
     liveData: Boolean(e.externalProvider),
   };
 }
@@ -197,11 +202,14 @@ export async function getEventDetail(idOrSlug: string, locale: Locale, opts: { i
   });
   if (!e) return null;
   const card = toEventCard(
-    { ...e, streams: e.streams.map((s) => ({ source: { isEnabled: s.source.isEnabled, licenses: s.source.licenses } })) },
+    { ...e, streams: e.streams.map((s) => ({ source: { isEnabled: s.source.isEnabled, health: s.source.health, licenses: s.source.licenses } })) },
     locale,
   );
+  const playable = (h: string) => (h === "ONLINE" || h === "DEGRADED" ? 0 : 1);
   const sources: SourceSummaryDTO[] = e.streams
     .filter((s) => s.source.isEnabled && s.source.licenses.length > 0)
+    // verified sources first; the player fails over in this order
+    .sort((a, b) => playable(a.source.health) - playable(b.source.health) || a.priority - b.priority)
     .map((s) => ({
       id: s.id,
       label: s.label ?? s.source.name,

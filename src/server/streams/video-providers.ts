@@ -99,6 +99,39 @@ export function youtubeProbeUrl(input: string) {
 }
 
 // ── Generic licensed embed ─────────────────────────────────────────────────
+// ── Twitch ─────────────────────────────────────────────────────────────────
+/**
+ * Official Twitch channel (e.g. esports organisers) → Twitch embedded player.
+ * https://dev.twitch.tv/docs/embed/video-and-clips/ — `parent` must list every domain the player is
+ * embedded on (ACHİ TV's own host, plus Telegram Web, which frames the Mini App).
+ */
+export function isTwitchUrl(url: string) {
+  return ["twitch.tv", "www.twitch.tv", "m.twitch.tv", "player.twitch.tv"].includes(new URL(url).hostname.toLowerCase());
+}
+
+export function twitchEmbedUrl(input: string, parents: string[]) {
+  const u = new URL(input);
+  if (!isTwitchUrl(input)) throw new Error("Not a Twitch URL");
+  const params = new URLSearchParams();
+  const channel = u.hostname === "player.twitch.tv" ? u.searchParams.get("channel") : u.pathname.split("/").filter(Boolean)[0];
+  const video = u.hostname === "player.twitch.tv" ? u.searchParams.get("video") : u.pathname.match(/^\/videos\/(\d+)/)?.[1];
+  if (video) params.set("video", video.replace(/^v/, ""));
+  else if (channel && /^[A-Za-z0-9_]{3,25}$/.test(channel)) params.set("channel", channel.toLowerCase());
+  else throw new Error("Twitch URL must be https://www.twitch.tv/<channel> or /videos/<id>");
+  for (const p of [...new Set(parents.filter(Boolean))]) params.append("parent", p);
+  params.set("autoplay", "true");
+  return `https://player.twitch.tv/?${params.toString()}`;
+}
+
+/** Domains that embed the Twitch player: ACHİ TV's own host and Telegram Web (Mini App frame). */
+export function embedParents() {
+  let host = "localhost";
+  try {
+    host = new URL(env().APP_URL).hostname;
+  } catch {}
+  return [host, "web.telegram.org"];
+}
+
 export function embedHostAllowed(url: string) {
   const host = new URL(url).hostname.toLowerCase();
   return env().EMBED_ALLOWED_HOSTS.some((h) => host === h || (h.startsWith("*.") && host.endsWith(h.slice(1))));

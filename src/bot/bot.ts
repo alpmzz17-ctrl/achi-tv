@@ -68,6 +68,12 @@ export function eventCardText(e: EventCardDTO, t: BotTexts, locale: Locale, tz: 
   const p = participantsLine(e);
   if (p && p !== escapeHtml(e.title)) lines.push(p);
   lines.push(`${t.starts}: ${formatDateTime(e.startsAt, locale, tz)} (${tz})`);
+  // video state, same wording as the site: verified / linked but not live / awaiting access / none
+  if (e.status !== "FINISHED") {
+    const d = getDictionary(locale).event;
+    const video = { AVAILABLE: `▶ ${d.videoAvailable}`, WAITING: `◷ ${d.videoWaiting}`, PENDING: d.videoPending, NONE: d.videoNone }[e.video];
+    lines.push(`<i>${escapeHtml(video)}</i>`);
+  }
   if (!isButtonUrl(`${appBase()}/events/${e.slug}`)) lines.push(`${appBase()}/events/${e.slug}`);
   return lines.join("\n");
 }
