@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { EventStage } from "@/components/event/event-stage";
 import { EventAvailability } from "@/components/event/availability";
+import { OfficialWatch } from "@/components/event/official-watch";
 import { EventTime } from "@/components/event/time";
 import { FavoriteButton, ShareButton } from "@/components/event/actions";
 import { EventStatusBadge, HealthBadge } from "@/components/ui/badge";
@@ -44,6 +45,7 @@ export default async function TgEvent({ params }: { params: Promise<{ slug: stri
         </div>
         <div className="surface p-4">
           <EventAvailability event={event} t={t} attribution={event.dataAttribution} />
+          {event.officialWatch.length ? <OfficialWatch links={event.officialWatch} className="mt-4 max-w-none border-t border-line pt-4 [&>div]:justify-start" /> : null}
         </div>
         {event.sources.length ? (
           <div className="surface p-4">

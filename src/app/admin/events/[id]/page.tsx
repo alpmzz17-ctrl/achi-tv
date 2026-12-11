@@ -70,6 +70,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
             mode: teamsMode ? "teams" : "athletes",
             participants,
             streams: event.streams.map((s) => ({ sourceId: s.sourceId, label: s.label ?? "" })),
+            watchLinks: event.watchLinks,
           }}
         />
       ) : (

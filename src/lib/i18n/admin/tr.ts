@@ -701,6 +701,11 @@ const tr: AdminMessages = {
   "No key needed.": "Anahtar gerekmez.",
   "Public test key 123: 30 requests/minute. Next/previous lists are truncated to one event, so the full upcoming and last round are loaded per league.": "Herkese açık test anahtarı 123: dakikada 30 istek. Sonraki/önceki listeler tek etkinliğe kısaltılır, bu yüzden her ligin sıradaki ve son haftası tam olarak yüklenir.",
   "Free key: full rounds for leagues; cups, fight cards and tournaments get only the next and the previous event.": "Ücretsiz anahtar: ligler için tam haftalar; kupalar, dövüş geceleri ve turnuvalar için yalnızca sonraki ve önceki etkinlik.",
+  "Official platforms": "Resmî platformlar",
+  "Viewers are sent to the rights holder's own service and sign in or subscribe there; ACHİ TV does not play these streams. Only each platform's own site is accepted. Without links, UFC events point to UFC Fight Pass automatically.": "İzleyici hak sahibinin kendi hizmetine yönlendirilir ve orada giriş yapar ya da abone olur; ACHİ TV bu yayınları oynatmaz. Yalnızca her platformun kendi sitesi kabul edilir. Bağlantı eklenmezse UFC etkinlikleri otomatik olarak UFC Fight Pass’e yönlendirilir.",
+  "+ Add an official platform…": "+ Resmî platform ekle…",
+  "free": "ücretsiz",
+  "subscription": "abonelik",
 };
 
 export default tr;

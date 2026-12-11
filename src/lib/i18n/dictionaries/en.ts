@@ -170,6 +170,10 @@ const en = {
     videoPendingHint: "A licensed source is linked to this event, but its credentials or licence are not active yet.",
     videoWaiting: "Authorized video linked — not live yet",
     videoWaitingHint: "An official broadcast is linked to this event. Watch appears as soon as the broadcast is live and verified.",
+    officialWatchTitle: "Watch on the official platform",
+    officialWatchHint: "Opens the rights holder's own service. Sign-in or a subscription may be needed there; ACHİ TV does not play this broadcast.",
+    officialWatchSubscription: "subscription",
+    officialWatchFree: "free",
   },
   player: {
     loading: "Connecting to the stream…",

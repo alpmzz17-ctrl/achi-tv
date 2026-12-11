@@ -54,6 +54,16 @@ export type EventCardDTO = {
   video: VideoAvailability;
   /** Scores/status come from a connected sports-data provider (not entered by hand). */
   liveData: boolean;
+  /** Rights holders' own platforms showing this event (opened externally, never played here). */
+  officialWatch: OfficialWatchDTO[];
+};
+
+export type OfficialWatchDTO = {
+  platform: string;
+  name: string;
+  url: string;
+  access: "SUBSCRIPTION" | "FREE";
+  territories: string[];
 };
 
 export type VideoAvailability = "AVAILABLE" | "WAITING" | "PENDING" | "NONE";

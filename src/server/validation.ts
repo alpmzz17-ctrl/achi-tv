@@ -132,6 +132,9 @@ export const participantInput = z
 
 export const eventStreamInput = z.object({ sourceId: id, priority: z.number().int().min(0).max(20), label: z.string().trim().max(80).nullable().optional() });
 
+/** URL host is checked against the platform's own hosts in the service (official-platforms.ts). */
+export const eventWatchLinkInput = z.object({ platform: z.string().trim().min(2).max(40), url: z.string().trim().url().max(500) });
+
 export const eventInput = z.object({
   title: z.string().trim().min(3).max(200),
   slug: slug.optional(),
@@ -152,6 +155,7 @@ export const eventInput = z.object({
   featuredOrder: z.number().int().min(0).max(1000).default(0),
   participants: z.array(participantInput).max(40).default([]),
   streams: z.array(eventStreamInput).max(10).default([]),
+  watchLinks: z.array(eventWatchLinkInput).max(8).default([]),
 });
 export type EventInput = z.infer<typeof eventInput>;
 

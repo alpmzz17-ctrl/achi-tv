@@ -176,6 +176,29 @@ No code change is needed.
 | **UFC Fight Pass Uzbekistan — fightpass.uz** | UFC's localised platform, launched in Tashkent with IT Park Uzbekistan (IT Park news, 13 Nov 2025). It streams UFC events live. On 2026-12-11 it was priced at 9 900 so'm a month as a promotion (69 000 regular) and 227 990 so'm a year. | **Integrated as the official route.** The bot's `/ufclive` command and "🥊 UFC jonli" menu button link to it as an external official site; ACHİ TV does not play it. The link is the setting `ufc.officialUrl`. Below it are the free official MMA channels that are live (Bellator MMA 24/7, Peak Fighting 24/7). |
 
 To show live UFC events inside ACHİ TV itself would need a sublicence from UFC / Fight Pass Uzbekistan. The only contact the site publishes is ufcpromocodes@yandex.ru, a promo-code and partnership mailbox. Corporate rights inquiries go to UFC's international media rights team via ufc.com.
+
+**UFC official integration options (searched 2026-12-11).**
+- UFC publishes no public developer API, SDK or embeddable Fight Pass player.
+- Rights are sold by territory to distributors. Examples: Paramount+ in the US from 2026; FPT Play, an exclusive OTT, in Vietnam; ORTUS / fightpass.uz in Uzbekistan.
+- A personal Fight Pass subscription is for personal viewing only. It is not a redistribution licence.
+
+### 5c. Event → official platform links (shipped 2026-12-11)
+
+- `EventWatchLink` stores, per event, links to the rights holder's own platform. The registry lives in `src/lib/official-platforms.ts`:
+  - UFC Fight Pass Uzbekistan (fightpass.uz)
+  - UFC Fight Pass (ufcfightpass.com)
+  - Setanta Sports (app.setantasports.com — official OTT; Uzbekistan is in its country list)
+  - ZO'R TV (zortv.uz has no web player, so the link goes to its own YouTube channel)
+- A link must be https on the platform's own hosts. Anything else is rejected by the admin API and dropped when rendered.
+- Events in sport `ufc` with no explicit link point to UFC Fight Pass Uzbekistan and UFC Fight Pass automatically.
+- Where the links appear:
+  - website and Mini App event pages: the player area and the "Video" panel;
+  - bot event card: `↗ <platform>` URL buttons.
+- These links never count as a playable stream:
+  - `hasStream` and `video` are unchanged, so no WATCH LIVE button appears;
+  - the buttons name the platform and say a sign-in or subscription may be needed there.
+- Partnership request drafts are in `docs/PARTNERSHIP_REQUESTS.md`.
+
 ## 6. Test matrix
 
 | Check | Result |

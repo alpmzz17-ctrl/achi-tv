@@ -43,6 +43,7 @@ export default async function NewEventPage() {
           mode: "teams",
           participants: [],
           streams: [],
+          watchLinks: [],
         }}
       />
     </>

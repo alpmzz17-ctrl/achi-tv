@@ -11,6 +11,7 @@ import { ImageField, Panel, Pill } from "./kit";
 import { EntityPicker } from "./entity-picker";
 import { EVENT_STATUSES, type EventStatus } from "@/lib/status";
 import { useAdminT } from "./admin-i18n";
+import { OFFICIAL_PLATFORMS, platformById } from "@/lib/official-platforms";
 
 type Side = "HOME" | "AWAY" | "PARTICIPANT";
 type Participant = { side: Side; order: number; team: { id: string; name: string } | null; athlete: { id: string; name: string } | null; displayName: string; score: string };
@@ -38,6 +39,7 @@ export type EventFormInitial = {
   mode: "teams" | "athletes";
   participants: Participant[];
   streams: StreamRow[];
+  watchLinks: { platform: string; url: string }[];
 };
 
 const TIMEZONES = ["Asia/Tashkent", "Asia/Almaty", "Asia/Dubai", "Europe/Istanbul", "Europe/Moscow", "Europe/London", "Europe/Berlin", "Europe/Madrid", "America/New_York", "America/Los_Angeles", "UTC"];
@@ -118,6 +120,7 @@ export function EventForm({
       featuredOrder: f.featuredOrder,
       participants,
       streams: f.streams.map((s, i) => ({ sourceId: s.sourceId, priority: i, label: s.label.trim() || null })),
+      watchLinks: f.watchLinks.map((w) => ({ platform: w.platform, url: w.url.trim() })),
     };
   };
 
@@ -271,6 +274,46 @@ export function EventForm({
             </Select>
           ) : sources.length === 0 ? (
             <p className="mt-3 text-sm text-muted">{at("No stream sources yet. Add one under Streams.")}</p>
+          ) : null}
+        </Panel>
+
+        <Panel title={at("Official platforms")}>
+          <p className="mb-4 text-xs text-muted">
+            {at("Viewers are sent to the rights holder's own service and sign in or subscribe there; ACHİ TV does not play these streams. Only each platform's own site is accepted. Without links, UFC events point to UFC Fight Pass automatically.")}
+          </p>
+          <div className="space-y-2">
+            {f.watchLinks.map((w, i) => {
+              const p = platformById(w.platform);
+              return (
+                <div key={w.platform} className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-line p-2.5">
+                  <span className="w-44 truncate text-sm font-semibold">{p?.name ?? w.platform}</span>
+                  <Pill tone={p?.access === "FREE" ? "success" : "warning"}>{p?.access === "FREE" ? at("free") : at("subscription")}</Pill>
+                  <Input value={w.url} onChange={(e) => set("watchLinks", f.watchLinks.map((r, j) => (j === i ? { ...r, url: e.target.value } : r)))} className="h-8 min-w-0 flex-1 text-xs" aria-label={p?.name ?? w.platform} />
+                  <Button type="button" variant="ghost" size="icon" className="size-8" onClick={() => set("watchLinks", f.watchLinks.filter((_, j) => j !== i))} aria-label={at("Remove link")}>
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+          {errors["watchLinks"] ? <p className="mt-2 text-xs text-danger">{errors["watchLinks"]}</p> : null}
+          {OFFICIAL_PLATFORMS.some((p) => !f.watchLinks.some((w) => w.platform === p.id)) ? (
+            <Select
+              value=""
+              onChange={(e) => {
+                const p = platformById(e.target.value);
+                if (p) set("watchLinks", [...f.watchLinks, { platform: p.id, url: p.defaultUrl }]);
+              }}
+              className="mt-3 w-full md:w-96"
+              aria-label={at("+ Add an official platform…")}
+            >
+              <option value="">{at("+ Add an official platform…")}</option>
+              {OFFICIAL_PLATFORMS.filter((p) => !f.watchLinks.some((w) => w.platform === p.id)).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — {p.operator}
+                </option>
+              ))}
+            </Select>
           ) : null}
         </Panel>
       </div>

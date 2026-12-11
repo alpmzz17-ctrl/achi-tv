@@ -172,6 +172,10 @@ const tr: Dictionary = {
     videoPendingHint: "Bu etkinliğe lisanslı bir kaynak bağlı, ancak kimlik bilgileri veya lisansı henüz etkin değil.",
     videoWaiting: "Resmî yayın bağlı — henüz canlı değil",
     videoWaitingHint: "Bu etkinliğe resmî bir yayın bağlı. Yayın başlayıp doğrulandığında İzle düğmesi görünür.",
+    officialWatchTitle: "Resmî platformda izle",
+    officialWatchHint: "Hak sahibinin kendi hizmeti açılır. Orada giriş veya abonelik gerekebilir; ACHİ TV bu yayını oynatmaz.",
+    officialWatchSubscription: "abonelik",
+    officialWatchFree: "ücretsiz",
   },
   player: {
     loading: "Yayına bağlanılıyor…",

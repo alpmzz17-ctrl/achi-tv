@@ -8,6 +8,7 @@ import { isInPlay, isOngoing } from "@/lib/status";
 import type { EventInput } from "../../validation";
 import { audit } from "../audit";
 import { notifyEvent } from "../notifications";
+import { isOfficialPlatformUrl, platformById } from "@/lib/official-platforms";
 
 type Actor = { id: string; ip?: string | null };
 
@@ -17,6 +18,7 @@ export const adminEventInclude = {
   image: true,
   participants: { include: { team: true, athlete: true }, orderBy: [{ side: "asc" }, { order: "asc" }] },
   streams: { include: { source: { select: { id: true, name: true, providerName: true, kind: true, health: true, isEnabled: true } } }, orderBy: { priority: "asc" } },
+  watchLinks: { orderBy: { sortOrder: "asc" } },
 } satisfies Prisma.EventInclude;
 
 export type AdminEvent = Prisma.EventGetPayload<{ include: typeof adminEventInclude }>;
@@ -64,8 +66,23 @@ export function toAdminEventDTO(e: AdminEvent) {
       name: p.team?.name ?? p.athlete?.name ?? p.displayName ?? "",
     })),
     streams: e.streams.map((s) => ({ id: s.id, sourceId: s.sourceId, priority: s.priority, label: s.label, source: s.source })),
+    watchLinks: e.watchLinks.map((w) => ({ platform: w.platform, url: w.url })),
   };
 }
+
+/** Only rights holders' own platforms, on their own hosts; one link per platform. */
+function validateWatchLinks(links: EventInput["watchLinks"]) {
+  const seen = new Set<string>();
+  links.forEach((l, i) => {
+    const platform = platformById(l.platform);
+    if (!platform) throw Errors.unprocessable("Unknown official platform", [{ path: `watchLinks.${i}.platform`, message: "unknown platform" }]);
+    if (!isOfficialPlatformUrl(platform, l.url)) throw Errors.unprocessable(`The link must be an https URL on ${platform.name}'s own site (${platform.hosts.join(", ")})`, [{ path: `watchLinks.${i}.url`, message: "not an official URL" }]);
+    if (seen.has(l.platform)) throw Errors.unprocessable("Each platform can only be linked once per event");
+    seen.add(l.platform);
+  });
+}
+
+const watchLinkRows = (links: EventInput["watchLinks"]) => links.map((l, i) => ({ platform: l.platform, url: l.url, sortOrder: i }));
 
 async function uniqueSlug(base: string, excludeId?: string) {
   const root = slugify(base) || "event";
@@ -94,6 +111,7 @@ async function validateRefs(input: EventInput) {
   }
   const sideOrders = input.participants.map((p) => `${p.side}:${p.order}`);
   if (new Set(sideOrders).size !== sideOrders.length) throw Errors.unprocessable("Participants must have a unique side/order");
+  validateWatchLinks(input.watchLinks);
 }
 
 function eventData(input: EventInput) {
@@ -130,6 +148,7 @@ export async function createEvent(input: EventInput, actor: Actor) {
       updatedById: actor.id,
       participants: { create: input.participants.map((p) => ({ side: p.side, order: p.order, teamId: p.teamId ?? null, athleteId: p.athleteId ?? null, displayName: p.displayName ?? null, score: p.score ?? null })) },
       streams: { create: input.streams.map((s) => ({ sourceId: s.sourceId, priority: s.priority, label: s.label ?? null })) },
+      watchLinks: { create: watchLinkRows(input.watchLinks) },
     },
     include: adminEventInclude,
   });
@@ -149,6 +168,7 @@ export async function updateEvent(id: string, input: EventInput, actor: Actor) {
   const event = await prisma.$transaction(async (tx) => {
     await tx.eventParticipant.deleteMany({ where: { eventId: id } });
     await tx.eventStream.deleteMany({ where: { eventId: id } });
+    await tx.eventWatchLink.deleteMany({ where: { eventId: id } });
     return tx.event.update({
       where: { id },
       data: {
@@ -160,6 +180,7 @@ export async function updateEvent(id: string, input: EventInput, actor: Actor) {
         updatedById: actor.id,
         participants: { create: input.participants.map((p) => ({ side: p.side, order: p.order, teamId: p.teamId ?? null, athleteId: p.athleteId ?? null, displayName: p.displayName ?? null, score: p.score ?? null })) },
         streams: { create: input.streams.map((s) => ({ sourceId: s.sourceId, priority: s.priority, label: s.label ?? null })) },
+        watchLinks: { create: watchLinkRows(input.watchLinks) },
       },
       include: adminEventInclude,
     });

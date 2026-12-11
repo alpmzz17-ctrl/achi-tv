@@ -701,6 +701,11 @@ const uz: AdminMessages = {
   "No key needed.": "Kalit kerak emas.",
   "Public test key 123: 30 requests/minute. Next/previous lists are truncated to one event, so the full upcoming and last round are loaded per league.": "Ochiq test kaliti 123: daqiqasiga 30 soʻrov. Keyingi/oldingi roʻyxatlar bitta tadbirgacha qisqartiriladi, shuning uchun har bir liganing navbatdagi va oxirgi turi toʻliq yuklanadi.",
   "Free key: full rounds for leagues; cups, fight cards and tournaments get only the next and the previous event.": "Bepul kalit: ligalar uchun toʻliq turlar; kuboklar, jang kechalari va turnirlar uchun faqat keyingi va oldingi tadbir.",
+  "Official platforms": "Rasmiy platformalar",
+  "Viewers are sent to the rights holder's own service and sign in or subscribe there; ACHİ TV does not play these streams. Only each platform's own site is accepted. Without links, UFC events point to UFC Fight Pass automatically.": "Tomoshabin huquq egasining oʻz xizmatiga yuboriladi va u yerda kiradi yoki obuna boʻladi; ACHİ TV bu efirlarni oʻzida ijro etmaydi. Faqat har bir platformaning oʻz sayti qabul qilinadi. Havola qoʻshilmasa, UFC tadbirlari avtomatik ravishda UFC Fight Pass’ga yoʻnaltiriladi.",
+  "+ Add an official platform…": "+ Rasmiy platforma qoʻshish…",
+  "free": "bepul",
+  "subscription": "obuna",
 };
 
 export default uz;

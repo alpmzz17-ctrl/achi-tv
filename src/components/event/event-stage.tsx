@@ -8,6 +8,7 @@ import { HlsPlayer } from "@/components/player/hls-player";
 import { EventArtwork } from "@/components/event/artwork";
 import { Countdown } from "@/components/event/time";
 import { ReminderButton } from "@/components/event/actions";
+import { OfficialWatch } from "@/components/event/official-watch";
 import type { EventDetailDTO } from "@/lib/types";
 import { isOngoing } from "@/lib/status";
 
@@ -46,12 +47,20 @@ export function EventStage({ event, preview = false }: { event: EventDetailDTO; 
     return <HlsPlayer eventId={event.id} sources={event.sources} preview={preview} poster={<EventArtwork event={event} size="hero" className="absolute inset-0 opacity-90" />} />;
   }
   if (isOngoing(event.status)) {
+    // no playable source here: point to the rights holder's own platform when one shows the event
+    const official = event.officialWatch.length ? <OfficialWatch links={event.officialWatch} compact className="mt-1" /> : null;
     return event.video === "PENDING" ? (
-      <Panel event={event} icon={<KeyRound className="size-5" />} title={t.event.videoPending} body={t.event.videoPendingHint} />
+      <Panel event={event} icon={<KeyRound className="size-5" />} title={t.event.videoPending} body={official ? undefined : t.event.videoPendingHint}>
+        {official}
+      </Panel>
     ) : event.video === "WAITING" ? (
-      <Panel event={event} icon={<Radio className="size-5" />} title={t.event.videoWaiting} body={t.event.videoWaitingHint} />
+      <Panel event={event} icon={<Radio className="size-5" />} title={t.event.videoWaiting} body={official ? undefined : t.event.videoWaitingHint}>
+        {official}
+      </Panel>
     ) : (
-      <Panel event={event} icon={<ShieldCheck className="size-5" />} title={t.event.noStream} body={t.event.noStreamHint} />
+      <Panel event={event} icon={<ShieldCheck className="size-5" />} title={official ? t.event.officialWatchTitle : t.event.noStream} body={official ? undefined : t.event.noStreamHint}>
+        {official}
+      </Panel>
     );
   }
   if (event.status === "SCHEDULED") {

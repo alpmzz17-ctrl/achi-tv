@@ -701,6 +701,11 @@ const ru: AdminMessages = {
   "No key needed.": "Ключ не нужен.",
   "Public test key 123: 30 requests/minute. Next/previous lists are truncated to one event, so the full upcoming and last round are loaded per league.": "Публичный тестовый ключ 123: 30 запросов в минуту. Списки следующих/прошлых событий урезаны до одного, поэтому для каждой лиги загружаются целиком ближайший и последний туры.",
   "Free key: full rounds for leagues; cups, fight cards and tournaments get only the next and the previous event.": "Бесплатный ключ: для лиг — полные туры; для кубков, турниров и боёв — только следующее и предыдущее событие.",
+  "Official platforms": "Официальные платформы",
+  "Viewers are sent to the rights holder's own service and sign in or subscribe there; ACHİ TV does not play these streams. Only each platform's own site is accepted. Without links, UFC events point to UFC Fight Pass automatically.": "Зритель переходит на собственный сервис правообладателя и входит или оформляет подписку там; ACHİ TV эти трансляции не воспроизводит. Принимается только собственный сайт платформы. Без ссылок события UFC автоматически ведут на UFC Fight Pass.",
+  "+ Add an official platform…": "+ Добавить официальную платформу…",
+  "free": "бесплатно",
+  "subscription": "подписка",
 };
 
 export default ru;

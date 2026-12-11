@@ -342,6 +342,7 @@ model Event {
 
   participants   EventParticipant[]
   streams        EventStream[]
+  watchLinks     EventWatchLink[]
   favorites      Favorite[]
   subscriptions  NotificationSubscription[]
   notifications  Notification[]
@@ -550,6 +551,22 @@ model EventStream {
   @@unique([eventId, sourceId])
   @@index([sourceId])
   @@index([eventId, priority])
+}
+
+/// "Watch on <official platform>": the event is shown on a rights holder's own service (UFC Fight
+/// Pass, Setanta Sports, ZO'R TV …). Opened externally; ACHİ TV never plays or relays it. The URL
+/// must be on the platform's own hosts (src/lib/official-platforms.ts).
+model EventWatchLink {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Platform id from OFFICIAL_PLATFORMS
+  platform  String
+  url       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, platform])
 }
 
 model StreamHealthCheck {

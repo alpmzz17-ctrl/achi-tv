@@ -8,6 +8,7 @@ import { getSetting } from "./settings";
 import { dataProvider } from "../providers/data/registry";
 import { resolveEntityImage } from "../assets/registry";
 import { IN_PLAY_STATUSES, isInPlay, ONGOING_STATUSES, OPEN_STATUSES } from "@/lib/status";
+import { resolveWatchLinks } from "@/lib/official-platforms";
 
 /** Public visibility: published and not archived. */
 export const PUBLIC_EVENT_WHERE = { isPublished: true, deletedAt: null } satisfies Prisma.EventWhereInput;
@@ -28,6 +29,7 @@ export const eventCardInclude = {
       },
     },
   },
+  watchLinks: { select: { platform: true, url: true }, orderBy: { sortOrder: "asc" } },
 } satisfies Prisma.EventInclude;
 
 export type EventWithCard = Prisma.EventGetPayload<{ include: typeof eventCardInclude }>;
@@ -77,6 +79,7 @@ export function toEventCard(e: EventWithCard, locale: Locale): EventCardDTO {
     // broadcast not live yet · PENDING: source linked but no active licence/credentials · NONE: no source
     video: hasStream && isInPlay(e.status) ? "AVAILABLE" : licensed.length ? "WAITING" : e.streams.length ? "PENDING" : "NONE",
     liveData: Boolean(e.externalProvider),
+    officialWatch: resolveWatchLinks(e.sport.slug, e.watchLinks ?? []),
   };
 }
 

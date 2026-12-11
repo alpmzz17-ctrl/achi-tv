@@ -155,10 +155,14 @@ function listKeyboard(events: EventCardDTO[]) {
   return kb;
 }
 
-async function cardKeyboard(ctx: BotContext, e: { id: string; slug: string; title: string; status: EventCardDTO["status"]; hasStream: boolean }) {
+async function cardKeyboard(ctx: BotContext, e: { id: string; slug: string; title: string; status: EventCardDTO["status"]; hasStream: boolean; officialWatch: EventCardDTO["officialWatch"] }) {
   const kb = new InlineKeyboard();
   const watch = watchButton(ctx.t, e.slug, isInPlay(e.status) && e.hasStream);
   if (watch) kb.add(watch).row();
+  // the rights holder's own platform (opens outside Telegram; ACHİ TV does not play it)
+  if (e.status !== "FINISHED" && e.status !== "CANCELLED") {
+    for (const l of e.officialWatch.slice(0, 3)) if (isButtonUrl(l.url)) kb.url(`↗ ${l.name}`.slice(0, 60), l.url).row();
+  }
   let saved = false;
   let reminding = false;
   if (ctx.appUser) {

@@ -52,6 +52,7 @@ export function cardEvent(overrides: Partial<EventCardDTO> = {}): EventCardDTO {
     hasStream: true,
     video: "AVAILABLE",
     liveData: false,
+    officialWatch: [],
     ...overrides,
   };
 }

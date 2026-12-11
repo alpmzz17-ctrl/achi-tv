@@ -172,6 +172,10 @@ const uz: Dictionary = {
     videoPendingHint: "Bu oʻyinga litsenziyali manba bogʻlangan, lekin uning kalitlari yoki litsenziyasi hali faol emas.",
     videoWaiting: "Rasmiy translyatsiya bogʻlangan — hali efirda emas",
     videoWaitingHint: "Bu oʻyinga rasmiy translyatsiya bogʻlangan. Efir boshlanib, tekshirilgach «Koʻrish» tugmasi chiqadi.",
+    officialWatchTitle: "Rasmiy platformada koʻrish",
+    officialWatchHint: "Huquq egasining oʻz xizmati ochiladi. U yerda kirish yoki obuna kerak boʻlishi mumkin; ACHİ TV bu efirni oʻzida koʻrsatmaydi.",
+    officialWatchSubscription: "obuna",
+    officialWatchFree: "bepul",
   },
   player: {
     loading: "Translyatsiyaga ulanmoqda…",

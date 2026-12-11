@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronRight, Eye, MapPin, Medal, ShieldCheck, Timer } from "lucide-react";
 import { EventStage } from "@/components/event/event-stage";
 import { EventAvailability } from "@/components/event/availability";
+import { OfficialWatch } from "@/components/event/official-watch";
 import { EntityImage } from "@/components/entity-image";
 import { EventGrid } from "@/components/event/event-card";
 import { EventTime } from "@/components/event/time";
@@ -203,6 +204,7 @@ export default async function EventPage(props: Props) {
 
           <div className="surface p-5">
             <EventAvailability event={event} t={t} className="mb-5 border-b border-line pb-5" />
+            {event.officialWatch.length ? <OfficialWatch links={event.officialWatch} className="mb-5 max-w-none border-b border-line pb-5 [&>div]:justify-start" /> : null}
             <p className="eyebrow mb-3">{t.event.sources}</p>
             {event.sources.length ? (
               <ul className="space-y-2">
