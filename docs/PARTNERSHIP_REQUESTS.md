@@ -55,34 +55,106 @@ The technical questions in each letter match these source types.
 
 ---
 
-## 2. UFC Fight Pass — Uzbekistan (ORTUS LLC) (Russian)
+## 2. UFC Fight Pass Uzbekistan (ORTUS LLC) — reseller / voucher partnership (Russian + Uzbek)
 
-**To:** ufcpromocodes@yandex.ru (the contact on fightpass.uz) — ORTUS LLC, TIN 312 084 847
-**Subject:** Партнёрство: показ UFC Fight Pass на платформе ACHİ TV (Узбекистан)
+**To:** ufcpromocodes@yandex.ru (the promo-code / partnership contact on fightpass.uz) — ORTUS LLC, TIN 312 084 847
+**Subject:** Предложение о партнёрстве: продажа подписок UFC Fight Pass Uzbekistan через ACHİ TV (реселлер / ваучеры)
+
+What this asks for:
+- ACHİ TV sells UFC Fight Pass Uzbekistan activation codes, with ORTUS's written permission.
+- The viewer activates the code in their own fightpass.uz account and watches there.
+- ACHİ TV never restreams, shares accounts or hides where the video comes from.
 
 > Здравствуйте!
 >
-> Мы — ACHİ TV, спортивная платформа (сайт и Telegram Mini App @ACHITVBOT) в Узбекистане. Уже сейчас
-> на страницах турниров UFC мы ставим кнопку «Смотреть на UFC Fight Pass Uzbekistan», которая ведёт
-> на fightpass.uz, — сами трансляции мы не показываем.
+> Мы — ACHİ TV, спортивная платформа для зрителей в Узбекистане: сайт, Telegram-бот @ACHITVBOT и Telegram
+> Mini App с расписанием, результатами и напоминаниями о турнирах. На страницах турниров UFC у нас уже
+> стоит кнопка «Смотреть на UFC Fight Pass Uzbekistan», которая ведёт на fightpass.uz.
+> [Аудитория: число пользователей бота / посетителей в месяц.]
 >
-> Мы хотели бы обсудить официальное партнёрство:
+> Мы хотим стать официальным партнёром-реселлером UFC Fight Pass Uzbekistan и продавать подписки нашей
+> аудитории. Предлагаемая схема:
 >
-> 1. Есть ли у ORTUS партнёрская / реселлерская программа (промокоды, реферальные ссылки с отслеживанием,
->    совместные подписки)?
-> 2. Можно ли получить право показывать трансляции UFC Fight Pass внутри ACHİ TV (саблицензия на
->    Узбекистан) и на каких условиях?
-> 3. Если да — в каком виде предоставляется видео: встраиваемый плеер fightpass.uz, подписанный HLS/DASH
->    с DRM (Widevine / FairPlay), или авторизация пользователя через ваш аккаунт (SSO)?
-> 4. Есть ли API или фид расписания турниров с прямыми ссылками на конкретные события (deep links)?
-> 5. Возможен ли тестовый доступ для технической интеграции?
+> - ORTUS предоставляет нам коды активации (ваучеры / промокоды) на 1 месяц и на 12 месяцев по
+>   партнёрской цене;
+> - мы продаём их в боте и на сайте и принимаем оплату через Click / Payme на наше юридическое лицо;
+> - покупатель активирует код в своём личном кабинете на fightpass.uz и смотрит трансляции на вашем
+>   сервисе. В нашем профиле мы показываем только «подписка активна до …» и кнопку перехода на fightpass.uz.
 >
-> Мы не используем личные подписки, токены сессий или ссылки из аккаунтов пользователей; видео будет
-> показано только по вашему письменному разрешению, с учётом территории и сроков лицензии.
+> Просим сообщить:
+>
+> 1. **Партнёрская программа.** Есть ли у ORTUS реселлерская или ваучерная программа? Если нет — есть ли
+>    реферальная программа с отслеживаемыми ссылками и комиссией?
+> 2. **Цены.** Какова партнёрская (оптовая) цена кодов на 1 и 12 месяцев? Есть ли минимальная партия и
+>    предоплата? Какие условия действуют после окончания текущей акции (9 900 / 69 000 сум)?
+> 3. **Розничная цена.** Можем ли мы устанавливать свою цену, или есть рекомендованная или
+>    максимальная розничная цена?
+> 4. **Выдача кодов.** В каком виде вы передаёте коды: по API (код выдаётся в момент покупки) или
+>    партиями (файл)? Каков срок действия неактивированного кода?
+> 5. **Статус подписки.** Можно ли с согласия пользователя узнавать статус и срок подписки (API или
+>    webhook), чтобы показывать его в профиле и напоминать о продлении?
+> 6. **Расписание.** Есть ли фид расписания турниров с прямыми ссылками на события (deep links)?
+> 7. **Бренд.** Какие правила использования названия и логотипа UFC Fight Pass Uzbekistan в наших
+>    материалах?
+> 8. **Документы и поддержка.** Как оформляются договор, счета, акты, отчётность и возвраты? Кто
+>    отвечает на вопросы о воспроизведении: вы как сервис или мы как продавец?
+> 9. **Контакт.** Кто ответственное лицо для заключения договора, и какие нужны реквизиты?
+>
+> Со своей стороны мы обязуемся:
+> - не ретранслировать видео;
+> - не передавать и не продавать доступ к чужим аккаунтам;
+> - прямо указывать, что просмотр идёт на fightpass.uz;
+> - соблюдать ваши правила бренда и цены, согласованные в договоре.
+>
+> Будем рады созвониться или встретиться в удобное для вас время.
 >
 > С уважением,
-> [Имя Фамилия], ACHİ TV
-> [телефон] · [e-mail]
+> [Имя Фамилия], [должность], [название юр. лица / ИП, ИНН]
+> ACHİ TV · [телефон] · [e-mail] · https://web-production-9fa53484.up.railway.app
+
+**Uzbek version (same content, can be sent instead):**
+
+> Assalomu alaykum!
+>
+> Biz ACHİ TV — O'zbekistondagi tomoshabinlar uchun sport platformasimiz: veb-sayt, Telegram bot
+> @ACHITVBOT va Telegram Mini App orqali turnirlar jadvali, natijalar va eslatmalarni taqdim etamiz.
+> UFC turnirlari sahifalarida fightpass.uz'ga olib boruvchi «UFC Fight Pass Uzbekistan'da ko'rish»
+> tugmasi allaqachon bor. [Auditoriya: bot foydalanuvchilari / oylik tashrif soni.]
+>
+> UFC Fight Pass Uzbekistan'ning rasmiy reseller-hamkori bo'lib, auditoriyamizga obuna sotmoqchimiz.
+> Taklif etilayotgan tartib:
+> - ORTUS bizga 1 oylik va 12 oylik aktivatsiya kodlarini (vaucher / promokod) hamkorlik narxida beradi;
+> - biz ularni bot va saytda sotamiz, to'lovni Click / Payme orqali yuridik shaxsimizga qabul qilamiz;
+> - xaridor kodni fightpass.uz'dagi o'z shaxsiy kabinetida faollashtiradi va efirni sizning xizmatingizda
+>   ko'radi. Bizning profilda faqat «obuna … gacha faol» yozuvi va fightpass.uz'ga o'tish tugmasi turadi.
+>
+> Iltimos, quyidagilarni ma'lum qiling:
+> 1. Reseller yoki vaucher dasturingiz bormi? Bo'lmasa, komissiyali referal havolalar dasturi bormi?
+> 2. 1 va 12 oylik kodlarning hamkorlik (ulgurji) narxi qancha? Minimal partiya va oldindan to'lov
+>    bormi? Hozirgi aksiya (9 900 / 69 000 so'm) tugagach qanday shartlar amal qiladi?
+> 3. Chakana narxni o'zimiz belgilay olamizmi yoki tavsiya etilgan / maksimal narx bormi?
+> 4. Kodlar qanday beriladi: API orqali (xarid paytida) yoki partiya bilan (fayl)? Faollashtirilmagan
+>    kodning amal qilish muddati qancha?
+> 5. Foydalanuvchi roziligi bilan obuna holati va muddatini (API yoki webhook) bilish mumkinmi?
+> 6. Turnirlar jadvali va har bir tadbirga to'g'ridan-to'g'ri havolalar (deep link) bormi?
+> 7. UFC Fight Pass Uzbekistan nomi va logotipidan foydalanish qoidalari qanday?
+> 8. Shartnoma, hisob-faktura, dalolatnoma, hisobot va qaytarishlar qanday rasmiylashtiriladi? Ko'rish
+>    bo'yicha murojaatlarga kim javob beradi?
+> 9. Shartnoma uchun mas'ul shaxs kim va qanday rekvizitlar kerak?
+>
+> Biz o'z tomonimizdan quyidagi majburiyatlarni olamiz:
+> - videoni qayta efirga uzatmaymiz;
+> - boshqalarning hisoblarini bermaymiz va sotmaymiz;
+> - ko'rish fightpass.uz'da bo'lishini ochiq ko'rsatamiz;
+> - brend qoidalari va shartnomada kelishilgan narxlarga amal qilamiz.
+>
+> Hurmat bilan,
+> [Ism Familiya], [lavozim], [yuridik shaxs / YaTT nomi, STIR]
+> ACHİ TV · [telefon] · [e-mail]
+
+Before sending:
+- Fill in the audience figure and the legal entity. A reseller contract needs a registered company or sole proprietor, plus a Click / Payme merchant account.
+- Send from the business address that will sign the contract.
 
 ---
 
