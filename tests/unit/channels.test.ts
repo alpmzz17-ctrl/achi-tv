@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { channelStatus, formatLabel, PUBLIC_RIGHTS, publicChannelWhere } from "@/server/services/channels";
 import { liveChannelInput } from "@/server/validation";
-import { OFFICIAL_LIVE_CHANNELS } from "../../prisma/seed-channels";
+import { FOLLOWED_OFFICIAL_CHANNELS, OFFICIAL_LIVE_CHANNELS } from "../../prisma/seed-channels";
 
 const base = {
   slug: "bellator-mma-247",
@@ -70,5 +70,16 @@ describe("seeded official channels", () => {
       expect(c.slug).toMatch(/^[a-z0-9-]+$/);
       expect(c.logo).toMatch(/^https:\/\//);
     }
+  });
+
+  it("followed official channels have unique slugs, canonical channel ids and no fixed video", () => {
+    const all = [...OFFICIAL_LIVE_CHANNELS, ...FOLLOWED_OFFICIAL_CHANNELS].map((c) => c.slug);
+    expect(new Set(all).size).toBe(all.length);
+    for (const c of FOLLOWED_OFFICIAL_CHANNELS) {
+      expect(c.channelId).toMatch(/^UC[\w-]{22}$/);
+      expect("videoId" in c).toBe(false);
+      expect(c.country).toMatch(/^[A-Z]{2}$/);
+    }
+    expect(FOLLOWED_OFFICIAL_CHANNELS.map((c) => c.slug)).toEqual(expect.arrayContaining(["zor-tv", "setanta-sports-uzbekistan", "setanta-sports-georgia"]));
   });
 });

@@ -113,13 +113,59 @@ re-upload channels that do not own the footage. MMA Futures — owner unclear. N
 There is no official 24/7 channel for tennis, volleyball or eFootball. Those sports get live video
 only during events, through the official event channels in §4.
 
-### 5a. ZO'R TV and Setanta Sports (checked 2026-12-11)
+### 5a. Setanta Sports and ZO'R TV — full investigation (2026-12-11)
 
-| Broadcaster | Public API | Official live stream we may embed | Decision |
+**IPTV repositories searched**
+
+| Repository | Setanta | ZO'R TV |
+|---|---|---|
+| iptv-org/iptv (API `channels.json` / `streams.json` + `streams/*.m3u`) | 11 channel records (UK, RU, IE "Eurasia", GE, UA, KZ). Streams only for **Setanta Sports 3** and **Setanta Sports+ Georgia**: `http://85.117.61.84/setanta3/…` and `…/setanta2/…`. | Record `ZorTV.uz` (website zortv.uz), **no stream**. |
+| Naghiyev1/open-sports-tv | none (lists Red Bull TV, Olympics, FIFA+, UEFA.tv, FIBA, World Athletics, SLS, WSL only) | none |
+| nexonic-technologies/nexonic-iptv (`playlists/all.m3u`, 9 069 lines, + `community/untested.m3u`) | none | none |
+| SoCloseSociety/neowatch | no list of its own — aggregates iptv-org at runtime | — |
+
+**The two listed Setanta streams.** RIPE RDAP for 85.117.61.84: network "Caucasus", country GE, maintained by Caucasus Online, a Georgian ISP and pay-TV operator. The playlists answer HTTP 200 over plain HTTP from a bare IP. They are not on any Setanta domain, and neither Setanta nor the operator publishes them. They are an operator's subscriber feed, not a free-to-air or public stream. **Not used.**
+
+**Setanta's terms.** Setanta Sports is operated by Eurasian Broadcasting Enterprise Limited (UK; Adjara Group). The Georgian Terms and Conditions (intercom.help/setantageo, article 8286833) say:
+- clause 2.7: personal, non-commercial use only;
+- clause 2.8.1: no transmitting or redistributing to others;
+- clause 2.8.4: no embedding or framing in another site or service without Setanta's consent;
+- clause 2.5: no VPN access.
+
+The free 2026 World Cup coverage in Uzbekistan (11 June – 19 July 2026) ran only on Setanta's own OTT and is over. Outside that, Setanta offers only a limited free VOD selection on its own platform. **Conclusion: Setanta's TV channels and OTT matches cannot be redistributed by ACHİ TV without a B2B agreement.**
+
+**What Setanta does allow:** its own YouTube channels, with embedding enabled by the owner.
+
+| Channel | Evidence it is official | Live use | Integrated as |
 |---|---|---|---|
-| ZO'R TV (zortv.uz) | None. The site has no live page or developer API. | Official YouTube channel @ZORTVUZ (UCisKdSbTsPt16yGuN4iNgrA, linked from zortv.uz). Not live now; its last live streams ended about a year ago. | **Followed.** Seeded as `zor-tv`. Shown as OFFLINE with no player and kept out of the bot until the worker, with `YOUTUBE_API_KEY` set, finds a live, embeddable broadcast on that channel. The rest of ZO'R TV's linear signal, including the World Cup and other rights it bought, is only on its own TV and app and is **not** rebroadcast here. |
-| Setanta Sports Eurasia | None. setantasports.com and the app are subscription services. | None. @SetantaSports is Setanta Sports Ukraine: highlights only, no live matches. Its free 2026 World Cup streaming for Uzbekistan runs only on Setanta's own platform. | **Not added.** Showing Setanta matches needs a distribution agreement with Setanta, which then supplies an HLS/Mux URL that the admin enters as a licensed source. |
+| Setanta Sports Georgia `@SetantaSportsGeorgia` (UCCoEHKzDLZLrLtwsdL2X-BQ, 114K) | YouTube-verified; links setantasports.com, facebook/setantageo | Live studio shows ("ბოქსები LIVE #12", 2026-12-07), `playableInEmbed: true`, oEmbed 200 | followed channel `setanta-sports-georgia` (GE, ka) |
+| Setanta Sports Uzbekistan `@SetantaSportsUzbekistan` (UCyADT4010l-6GjGLAM1azbw, 155K) | describes itself as Setanta's official Uzbek page; links t.me/setanta_uzb, instagram setanta_uzbekistan; **not verified and not linked from setantasports.com — confirm with Setanta** | no live streams so far | followed channel `setanta-sports-uzbekistan` (UZ, uz) |
+| Setanta Sports Ukraine `@SetantaSports` (/c/SetantaSports, linked from setantasports.com) | official | last live a year ago | not added (Ukrainian region) |
 
+**ZO'R TV.**
+- zortv.uz has no live page and no API.
+- The official YouTube channel `@ZORTVUZ` (linked from zortv.uz) last streamed live a year ago, with embedding allowed (e.g. SVbMs3WCkHc).
+- It is integrated as the followed channel `zor-tv`.
+- The linear ZO'R TV signal appears only in third-party OTT apps (e.g. TVCOM), under their own carriage deals. It is not available for redistribution.
+
+**How "followed" channels work.**
+- Each channel is listed with its official logo, name, country and language. It shows OFFLINE, has no player, and is kept out of the bot.
+- The worker (`syncChannelHealth`) switches a channel to the live broadcast only when that same channel is live. This needs `YOUTUBE_API_KEY`.
+- The bot lists the channel only while it is live.
+
+**Official routes to obtain the TV channels**
+
+| Broadcaster | What is needed | Contact |
+|---|---|---|
+| Setanta Sports | A B2B distribution or sublicence agreement for the Uzbek territory, covering web and Telegram, with an authorised HLS feed (or token-protected embed) and the per-event rights each league allows (UFC, Bundesliga, PFL, etc. are licensed separately) | setantasports.com/advertise: Head of B2B Sales and Head of Global Partnerships (e-mails behind the page's contact links); support@setantasports.com; Eurasian Broadcasting Enterprise Ltd, 1 Princeton Mews, 167–169 London Road, Kingston upon Thames KT2 6PT, UK |
+| ZO'R TV | Written retransmission consent for its online signal (and confirmation of which programmes, since sports rights such as the World Cup are sublicensed per territory/platform) | zortv.uz/contacts, zortv.info@gmail.com, tel. 78-129-20-19 |
+
+Once an agreement supplies a feed, the admin adds it under **Live channels**:
+1. Choose the source kind (HLS / Mux / Cloudflare).
+2. Enter the licence reference.
+3. Publish.
+
+No code change is needed.
 ## 6. Test matrix
 
 | Check | Result |

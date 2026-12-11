@@ -45,16 +45,21 @@ export const OFFICIAL_LIVE_CHANNELS: SeedChannel[] = [
  */
 export const FOLLOWED_OFFICIAL_CHANNELS: Omit<SeedChannel, "videoId">[] = [
   { slug: "zor-tv", name: "ZO'R TV", sport: "football", country: "UZ", language: "uz", handle: "@ZORTVUZ", channelId: "UCisKdSbTsPt16yGuN4iNgrA", licensor: "ZO'R TV", logo: `${AV}IN5-1buB3G0qrVAZ1Vp-AIeLAtgMmeeOuAUr1W63U53onq7OLWe-QiK7PXZy2AxeQQYzYOjSXC4=s240-c-k-c0x00ffffff-no-rj`, description: "ZO'R TV's own live broadcasts on its official YouTube channel (linked from zortv.uz). Shown only while the channel is live." },
+  { slug: "setanta-sports-uzbekistan", name: "Setanta Sports Uzbekistan", sport: "football", country: "UZ", language: "uz", handle: "@SetantaSportsUzbekistan", channelId: "UCyADT4010l-6GjGLAM1azbw", licensor: "Setanta Sports (Eurasian Broadcasting Enterprise Ltd)", logo: `${AV}I0VOiei7xBAiuX4LIvGlkm1rb6-CZJqp8WfHGrcZv2lPC7F5M0qJL-vLTlJPvH58IA8wJ4jFww=s240-c-k-c0x00ffffff-no-rj`, description: "Setanta Sports' Uzbek-language YouTube channel (self-described official; links t.me/setanta_uzb). Only its own YouTube live broadcasts are shown — not the Setanta TV channels or OTT matches." },
+  { slug: "setanta-sports-georgia", name: "Setanta Sports Georgia", sport: "football", country: "GE", language: "ka", handle: "@SetantaSportsGeorgia", channelId: "UCCoEHKzDLZLrLtwsdL2X-BQ", licensor: "Setanta Sports (Eurasian Broadcasting Enterprise Ltd)", logo: `${AV}CHIlAIw12EMMKNRrrZlct9G0JjSA6Yd2HRoX9rpxj9jLTZQNu9-G80KNdApiFbJFzB3zNY1SuQ=s240-c-k-c0x00ffffff-no-rj`, description: "Setanta Sports' verified Georgian YouTube channel (links setantasports.com). Its YouTube live shows are studio programmes, not match coverage." },
 ];
 
 export async function seedFollowedChannels() {
-  const flag = await prisma.systemSetting.findUnique({ where: { key: "channels.followed.v1" } });
-  if (flag) return;
+  // One flag per channel, so channels added later are created once and an admin deletion is respected.
+  // The first release used a single "channels.followed.v1" flag, which covers zor-tv.
+  const legacy = await prisma.systemSetting.findUnique({ where: { key: "channels.followed.v1" } });
   const sports = new Map((await prisma.sportCategory.findMany({ select: { id: true, slug: true } })).map((s) => [s.slug, s.id]));
   let n = 0;
   for (const c of FOLLOWED_OFFICIAL_CHANNELS) {
     const sportId = sports.get(c.sport);
-    if (!sportId || (await prisma.liveChannel.findUnique({ where: { slug: c.slug } }))) continue;
+    const key = `channels.followed.${c.slug}`;
+    if (!sportId || (legacy && c.slug === "zor-tv") || (await prisma.systemSetting.findUnique({ where: { key } }))) continue;
+    if (await prisma.liveChannel.findUnique({ where: { slug: c.slug } })) continue;
     const officialUrl = `https://www.youtube.com/${c.handle}`;
     const source = await prisma.streamSource.create({
       data: {
@@ -92,13 +97,13 @@ export async function seedFollowedChannels() {
         rights: "OFFICIAL_EMBED",
         rightsNote: "Rights holder's own channel. Only its own live broadcasts are shown, through the YouTube embedded player.",
         isPublished: true,
-        sortOrder: 100 + n,
+        sortOrder: 100 + FOLLOWED_OFFICIAL_CHANNELS.indexOf(c),
       },
     });
+    await prisma.systemSetting.create({ data: { key, value: { at: new Date().toISOString() } } });
     n++;
   }
-  await prisma.systemSetting.create({ data: { key: "channels.followed.v1", value: { at: new Date().toISOString(), created: n } } });
-  console.log(`✓ followed official channels (${n})`);
+  if (n) console.log(`✓ followed official channels (${n})`);
 }
 
 /** Creates missing channels only; channels an admin edited or deleted are not touched again. */
