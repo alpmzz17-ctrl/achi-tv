@@ -166,6 +166,16 @@ Once an agreement supplies a feed, the admin adds it under **Live channels**:
 3. Publish.
 
 No code change is needed.
+### 5b. UFC live (checked 2026-12-11)
+
+| Source found | What it is | Decision |
+|---|---|---|
+| iptv-org `streams/{us,uk,ca,br,mx,fr,es,it,dk,no,se}_pluto.m3u`, title "UFC" (11 URLs on `jmp2.uk/plu-…`) | `jmp2.uk` is an unofficial redirector (domain behind Cloudflare, no site). It 302-redirects to Pluto TV's internal stitcher API, `ipv4.pluto.tv/…/stitch/hls/channel/<id>/master.m3u8`. The channel is UFC's FAST channel on Pluto TV: classic fights, profiles and highlights. Live events are on Paramount+ / Fight Pass, not on this channel. | **Not used.** Pluto TV's terms (s. 5.2) forbid copying or accessing the service other than as authorised. Pluto TV is not offered in Uzbekistan, and the channel carries no live fights. |
+| iptv-org `us_samsung.m3u` (`pb-…akamaized.net`, labelled Geo-blocked) and `us_xumo.m3u` (`linear-893.frequency.stream/dist/xumo/…`) | The same UFC FAST channel inside Samsung TV Plus and Xumo, for their US apps | **Not used** (platform-licensed, geo-blocked, archive programming) |
+| open-sports-tv, nexonic-iptv, neowatch | No UFC stream (open-sports-tv only has a "ufc" search keyword) | — |
+| **UFC Fight Pass Uzbekistan — fightpass.uz** | UFC's localised platform, launched in Tashkent with IT Park Uzbekistan (IT Park news, 13 Nov 2025). It streams UFC events live. On 2026-12-11 it was priced at 9 900 so'm a month as a promotion (69 000 regular) and 227 990 so'm a year. | **Integrated as the official route.** The bot's `/ufclive` command and "🥊 UFC jonli" menu button link to it as an external official site; ACHİ TV does not play it. The link is the setting `ufc.officialUrl`. Below it are the free official MMA channels that are live (Bellator MMA 24/7, Peak Fighting 24/7). |
+
+To show live UFC events inside ACHİ TV itself would need a sublicence from UFC / Fight Pass Uzbekistan. The only contact the site publishes is ufcpromocodes@yandex.ru, a promo-code and partnership mailbox. Corporate rights inquiries go to UFC's international media rights team via ufc.com.
 ## 6. Test matrix
 
 | Check | Result |

@@ -9,6 +9,7 @@ import { eventsForDays, getEventDetail, liveEvents, todayKey, upcomingEvents } f
 import { addFavorite, favoriteEventIds, listFavorites, removeFavoriteByTarget } from "@/server/services/favorites";
 import { getPreferences, subscribe, unsubscribe, updatePreferences } from "@/server/services/notifications";
 import { listPublicChannels } from "@/server/services/channels";
+import { getSetting } from "@/server/services/settings";
 import { normalizeLocale, LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
 import { addDays, formatDate, formatDateTime, formatTime } from "@/lib/format";
 import type { EventCardDTO, PreferencesDTO } from "@/lib/types";
@@ -126,6 +127,26 @@ async function sendChannels(ctx: BotContext) {
   return ctx.reply(text, { parse_mode: "HTML", reply_markup: kb, link_preview_options: { is_disabled: true } });
 }
 
+/**
+ * Where to watch UFC live. Live UFC events are licensed in Uzbekistan to the official UFC Fight Pass
+ * platform (setting "ufc.officialUrl", default fightpass.uz), so the bot links there; it does not play
+ * them. Below it, the free official MMA channels on ACHİ TV that passed their last check.
+ */
+async function sendUfcLive(ctx: BotContext) {
+  const officialUrl = await getSetting<string>("ufc.officialUrl", "https://fightpass.uz/");
+  const mma = (await listPublicChannels(ctx.locale, { sport: "ufc" })).filter((c) => c.status === "LIVE");
+  const kb = new InlineKeyboard();
+  if (isButtonUrl(officialUrl)) kb.url(ctx.t.ufcOfficial, officialUrl).row();
+  for (const c of mma.slice(0, 10)) {
+    const mini = `${miniAppUrl().replace(/\/$/, "")}/channels/${c.slug}`;
+    const web = `${appBase()}/channels/${c.slug}`;
+    if (isButtonUrl(mini)) kb.webApp(c.name.slice(0, 60), mini).row();
+    else if (isButtonUrl(web)) kb.url(c.name.slice(0, 60), web).row();
+  }
+  const lines = [ctx.t.ufcLiveText, "", mma.length ? ctx.t.ufcFreeChannels : ctx.t.ufcNoFreeChannels, ...mma.slice(0, 10).map((c) => `• ${escapeHtml(c.name)}`)];
+  return ctx.reply(lines.join("\n"), { parse_mode: "HTML", reply_markup: kb, link_preview_options: { is_disabled: true } });
+}
+
 function listKeyboard(events: EventCardDTO[]) {
   const kb = new InlineKeyboard();
   events.slice(0, LIST_LIMIT).forEach((e, i) => {
@@ -185,7 +206,7 @@ function mainMenu(t: BotTexts) {
   if (isButtonUrl(mini)) kb.webApp(t.openApp, mini).row();
   else if (isButtonUrl(appBase())) kb.url(t.openApp, appBase()).row();
   kb.text(t.live, "cmd:live").text(t.scores, "cmd:scores").row();
-  kb.text(t.channels, "cmd:channels").row();
+  kb.text(t.channels, "cmd:channels").text(t.ufcLive, "cmd:ufclive").row();
   kb.text(t.today, "cmd:today").row();
   kb.text(t.schedule, "cmd:schedule").text(t.favorites, "cmd:favorites").row();
   kb.text(t.notifications, "cmd:notifications").text(t.language, "cmd:language");
@@ -273,6 +294,7 @@ export function createBot(token: string) {
   bot.command("f1", (ctx) => sportList(ctx, "formula-1"));
   bot.command("scores", (ctx) => sendScores(ctx));
   bot.command("channels", (ctx) => sendChannels(ctx));
+  bot.command("ufclive", (ctx) => sendUfcLive(ctx));
   bot.command("favorites", async (ctx) => {
     if (!ctx.appUser) return;
     const favs = await listFavorites(ctx.appUser.id, ctx.locale);
@@ -292,6 +314,7 @@ export function createBot(token: string) {
     if (cmd === "today") return sendDay(ctx, 0);
     if (cmd === "scores") return sendScores(ctx);
     if (cmd === "channels") return sendChannels(ctx);
+    if (cmd === "ufclive") return sendUfcLive(ctx);
     if (cmd === "schedule") return sendList(ctx, ctx.t.scheduleHeader, await upcomingEvents(ctx.locale, { limit: 20 }), ctx.t.noEvents, true);
     if (cmd === "favorites" && ctx.appUser) {
       const favs = await listFavorites(ctx.appUser.id, ctx.locale);
@@ -380,6 +403,7 @@ export async function configureBot(bot: Bot<BotContext>) {
       { command: "live", description: t.live },
       { command: "scores", description: t.scores },
       { command: "channels", description: t.channels },
+      { command: "ufclive", description: t.ufcLive.replace(/^\S+\s/, "") },
       { command: "today", description: t.today },
       { command: "schedule", description: t.schedule },
       { command: "football", description: t.cmd.football },
