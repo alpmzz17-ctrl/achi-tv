@@ -13,11 +13,22 @@ import { liveEvents } from "@/server/services/events";
 
 export const dynamic = "force-dynamic";
 
+const UFC_COPY = {
+  uz: "UFC va MMA turnirlari: jonli efirlar, yaqinlashayotgan janglar va natijalar. Video faqat litsenziyalangan manba mavjud bo‘lganda ko‘rsatiladi.",
+  tr: "UFC ve MMA etkinlikleri: canlı yayınlar, yaklaşan karşılaşmalar ve sonuçlar. Video yalnızca lisanslı kaynak mevcut olduğunda gösterilir.",
+  en: "UFC and MMA events: live coverage, upcoming cards and results. Video is shown only when a licensed source is available.",
+  ru: "События UFC и MMA: прямые эфиры, предстоящие турниры и результаты. Видео доступно только при наличии лицензированного источника.",
+} as const;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const { locale } = await getI18n();
   const sport = await getCategory(slug, locale);
-  return sport ? { title: sport.name } : {};
+  if (!sport) return {};
+  return {
+    title: sport.name,
+    ...(slug === "ufc" ? { description: UFC_COPY[locale] } : {}),
+  };
 }
 
 export default async function SportPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<ScheduleParams> }) {
@@ -41,10 +52,9 @@ export default async function SportPage({ params, searchParams }: { params: Prom
             <h1 className="font-display text-3xl font-black tracking-tight text-white md:text-5xl">{sport.name}</h1>
             <p className="mt-2 flex gap-4 text-sm text-fg/75">
               {sport.liveCount ? <span className="font-semibold text-live">{sport.liveCount} {pluralForm(sport.liveCount, locale, t.common.liveCount)}</span> : null}
-              <span>
-                {sport.upcomingCount ?? 0} {pluralForm(sport.upcomingCount ?? 0, locale, t.common.upcomingCount)}
-              </span>
+              <span>{sport.upcomingCount ?? 0} {pluralForm(sport.upcomingCount ?? 0, locale, t.common.upcomingCount)}</span>
             </p>
+            {slug === "ufc" ? <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75 md:text-base">{UFC_COPY[locale]}</p> : null}
           </div>
         </div>
       </section>
